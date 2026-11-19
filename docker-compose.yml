@@ -21,6 +21,7 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-true}
       DEFAULT_BUSINESS: ${DEFAULT_BUSINESS:-}
       BASE_DOMAIN: ${BASE_DOMAIN:-}
+      LANDING_PAGE: ${LANDING_PAGE:-on}      # on = product page at "/" (Admin login button at the top); off = "/" opens Admin
     volumes:
       - uploads:/data/uploads
     ports:

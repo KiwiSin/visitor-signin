@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VSI – Know who’s on site</title>
+<meta name="description" content="Visitor sign-in on an iPad, staff in/out from their phone, and an emergency roll call that works without Wi-Fi. Hosted for you.">
+<meta name="theme-color" content="#0E1B2C">
+<meta property="og:title" content="VSI – Know who’s on site">
+<meta property="og:description" content="Visitor sign-in · Staff in/out · Offline roll call">
+<meta property="og:image" content="/site/img/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/site/vsi-mark.svg">
+<style>
+@font-face{font-family:Rokkitt;font-weight:700;font-display:swap;src:url(/site/fonts/rokkitt-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Rokkitt;font-weight:800;font-display:swap;src:url(/site/fonts/rokkitt-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Roboto;font-weight:400;font-display:swap;src:url(/site/fonts/roboto-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Roboto;font-weight:500;font-display:swap;src:url(/site/fonts/roboto-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Roboto;font-weight:700;font-display:swap;src:url(/site/fonts/roboto-latin-700-normal.woff2) format('woff2')}
+:root{--teal:#0F766E;--teal-d:#0B5C55;--ink:#0E1B2C;--muted:#4A5868;--amber:#F5B700;--red:#B91C1C;--paper:#F6F7F4;--mist:#E1F2EF;--line:#E3E6E1}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;line-height:1.55}
+h1,h2,h3{font-family:Rokkitt,Georgia,serif;font-weight:800;letter-spacing:-.01em;word-spacing:-.1em;line-height:.98;margin:0}
+p{margin:0}
+a{color:var(--teal)}
+img{max-width:100%;height:auto;display:block}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap}
+.btn.amber{background:var(--amber);color:var(--ink)}
+.btn.teal{background:var(--teal);color:#fff}
+.btn.ghost{color:#fff;border:1.5px solid rgba(255,255,255,.35)}
+.btn.line{color:var(--ink);border:1.5px solid #C9CFC6;background:#fff}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.eyebrow{display:inline-block;padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.ticks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ticks li{display:flex;gap:12px;align-items:flex-start;font-size:16.5px}
+.ticks li::before{content:"";flex-shrink:0;width:20px;height:20px;margin-top:3px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F5B700' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.ticks.teal li::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.ticks.white li::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+/* devices */
+.ipad{background:#151A21;padding:2.6%;border-radius:4.2% / 6%;box-shadow:0 30px 60px rgba(10,20,30,.35),inset 0 0 0 2px #2A313B}
+.ipad img{border-radius:1.6% / 2.3%}
+.phone{background:#0B0F14;padding:10px;border-radius:44px;box-shadow:0 26px 54px rgba(10,20,30,.4),inset 0 0 0 2px #262C35;width:min(270px,70vw)}
+.phone img{border-radius:34px}
+.laptop .scr{background:#151A21;padding:1.6%;border-radius:14px 14px 0 0;box-shadow:0 24px 50px rgba(10,20,30,.25)}
+.laptop .scr img{border-radius:4px}
+.laptop .base{height:16px;margin:0 -5%;background:linear-gradient(#D7DBE0,#AEB4BC);border-radius:0 0 18px 18px}
+/* nav */
+header{position:sticky;top:0;z-index:10;background:rgba(14,27,44,.96);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;max-width:1200px;margin:0 auto;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+.brand span{font-family:Rokkitt,Georgia,serif;font-weight:800;font-size:28px;line-height:1}
+.links{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.links a.nav{color:#C9D2DC;text-decoration:none;font-weight:500;font-size:15px}
+.links a.nav:hover{color:#fff}
+.links .btn{min-height:40px;padding:0 16px;font-size:15px}
+@media (max-width:820px){.links a.nav{display:none}}
+/* sections */
+.hero{background:radial-gradient(900px 600px at 78% 45%,#17424A 0%,var(--ink) 70%);color:#fff;overflow:hidden}
+.hero .wrap{display:flex;flex-wrap:wrap;gap:48px;align-items:center;padding-top:80px;padding-bottom:96px}
+.hero .copy{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:24px}
+.hero h1{font-size:clamp(52px,8vw,96px);line-height:.9}
+.hero .lead{font-size:clamp(17px,2vw,20px);color:#C9D2DC;max-width:560px}
+.hero .devices{flex:1 1 480px;min-width:0;position:relative;padding-bottom:40px}
+.hero .devices .phone{position:absolute;left:-18px;bottom:-24px;width:min(160px,30vw);padding:7px;border-radius:30px}
+.hero .devices .phone img{border-radius:24px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:700;font-size:14px}
+section.block{padding:96px 0}
+.sec-head{display:flex;flex-direction:column;gap:14px;max-width:720px;margin-bottom:44px}
+.sec-head h2{font-size:clamp(36px,5vw,56px)}
+.sec-head p{font-size:18px;color:var(--muted)}
+.hl{background:linear-gradient(transparent 62%,var(--amber) 62%)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:28px}
+.step{display:flex;flex-direction:column;gap:12px}
+.step .shot{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 26px rgba(14,27,44,.1);background:#fff}
+.step .n{font-family:Rokkitt,Georgia,serif;font-weight:800;font-size:26px;color:var(--teal);margin-right:8px}
+.step h3{font-size:22px;display:flex;align-items:baseline}
+.step p{font-size:15.5px;color:var(--muted)}
+.split{display:flex;flex-wrap:wrap;gap:56px;align-items:center}
+.split .copy{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.split .copy h2{font-size:clamp(38px,5vw,60px)}
+.split .art{flex:0 1 auto;display:flex;justify-content:center;margin:0 auto}
+.staff{background:linear-gradient(160deg,#118A80 0%,#0B4F49 100%);color:#fff}
+.staff .lead{color:#D6EFEB;font-size:18px}
+.roll{background:linear-gradient(160deg,#C81E1E 0%,#7F1414 100%);color:#fff}
+.roll .lead{color:#FBDADA;font-size:18px}
+.roll .split{flex-direction:row-reverse}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:40px}
+.feature{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px}
+.feature strong{font-size:17px}
+.feature span{font-size:15px;color:var(--muted)}
+.soon{margin-top:16px;padding:16px 20px;border:1.5px dashed #C9CFC6;border-radius:16px;color:var(--muted);font-size:15.5px}
+.soon strong{color:var(--ink)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;max-width:900px}
+.plan{border-radius:22px;padding:30px;display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid var(--line)}
+.plan.dark{background:var(--ink);color:#fff;border:none}
+.plan h3{font-size:30px}
+.plan .price{font-size:15px;color:var(--muted)}
+.plan.dark .price{color:#C9D2DC}
+.plan .btn{margin-top:auto}
+.cta{background:var(--teal);color:#fff}
+.cta .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:28px;padding-top:72px;padding-bottom:72px}
+.cta h2{font-size:clamp(34px,5vw,52px)}
+.cta p{color:#D6EFEB;font-size:18px;margin-top:8px}
+footer{background:var(--ink);color:#93A1B1;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding-top:36px;padding-bottom:36px}
+footer a{color:#C9D2DC;text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="Main">
+    <a class="brand" href="#top"><img src="/site/vsi-mark.svg" width="38" height="38" alt=""><span>VSI</span></a>
+    <div class="links">
+      <a class="nav" href="#how">How it works</a>
+      <a class="nav" href="#staff">Staff in/out</a>
+      <a class="nav" href="#rollcall">Roll call</a>
+      <a class="nav" href="#plans">Plans</a>
+      <a class="btn ghost" href="/admin">Admin login</a>
+      <a class="btn amber" href="#demo">Book a demo</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div class="copy">
+        <span class="eyebrow" style="align-self:flex-start;background:rgba(245,183,0,.15);color:#F8CB3F">Visitor &amp; staff sign-in</span>
+        <h1>Know who’s<br>on site.</h1>
+        <p class="lead">Visitors sign in on an iPad, agree to your safety rules and their host gets an email. Staff tap in from their phone. And when the alarm goes, your roll call is already in your pocket.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <a class="btn amber" href="#demo">Book a demo</a>
+          <a class="btn ghost" href="#how">See how it works</a>
+        </div>
+        <div class="chips"><span>✓ Visitor sign-in</span><span>✓ Staff in/out</span><span>✓ Offline roll call</span></div>
+      </div>
+      <div class="devices">
+        <div class="ipad"><img src="/site/img/kiosk-home.webp" width="1400" height="973" alt="The VSI sign-in screen on a reception iPad, with Sign In and Sign Out buttons"></div>
+        <div class="phone"><img src="/site/img/phone-rollcall-live.webp" width="600" height="1301" alt="A fire warden’s roll call on a phone: 7 of 11 safe, 4 missing"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow" style="align-self:flex-start;background:var(--mist);color:var(--teal-d)">Visitor sign-in</span>
+        <h2>Ditch the <span class="hl">sign-in book.</span></h2>
+        <p>A friendly sign-in on the iPad at your front desk. About a minute for a visitor, and a proper record every time, not a scrawl in a book.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="shot"><img src="/site/img/kiosk-details.webp" width="1000" height="695" alt="Visitor details screen: visit type, name, company and mobile" loading="lazy"></div>
+          <h3><span class="n">01</span>Who are you?</h3>
+          <p>Visitor, contractor, courier or interview. Contractors add their induction card and vehicle rego.</p>
+        </div>
+        <div class="step">
+          <div class="shot"><img src="/site/img/kiosk-visiting.webp" width="1000" height="695" alt="Choosing who you are visiting from the staff list" loading="lazy"></div>
+          <h3><span class="n">02</span>Who are you seeing?</h3>
+          <p>Pick a name or a team. Not sure? Reception gets the alert instead.</p>
+        </div>
+        <div class="step">
+          <div class="shot"><img src="/site/img/kiosk-safety.webp" width="1000" height="695" alt="Health and Safety rules, quick questions and a signature" loading="lazy"></div>
+          <h3><span class="n">03</span>Agree to your rules</h3>
+          <p>Your Health &amp; Safety rules, a few quick questions and a finger signature. Worrying answers are flagged to your H&amp;S contact.</p>
+        </div>
+        <div class="step">
+          <div class="shot"><img src="/site/img/kiosk-done.webp" width="1000" height="695" alt="Signed in confirmation telling the visitor their host has been told" loading="lazy"></div>
+          <h3><span class="n">04</span>Host told straight away</h3>
+          <p>An email to the person they’re seeing, their team mailbox or reception. Signing out takes two taps.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block staff" id="staff">
+    <div class="wrap split">
+      <div class="copy">
+        <span class="eyebrow" style="align-self:flex-start;background:rgba(255,255,255,.14)">Staff in / out · optional</span>
+        <h2>One tap in.<br>One tap out.</h2>
+        <p class="lead">Swap the whiteboard by the door for a list that’s always right.</p>
+        <ul class="ticks">
+          <li><span><strong>Their own phone.</strong> A personal link by email. Add it to the home screen. No app store.</span></li>
+          <li><span><strong>Only on site.</strong> Signing in checks the phone is near your building, on any Wi-Fi or mobile data. The location is checked, then forgotten.</span></li>
+          <li><span><strong>Or on the iPad.</strong> Tap your name at reception.</span></li>
+          <li><span><strong>Groups.</strong> Fire wardens, first aiders, management or your own.</span></li>
+        </ul>
+      </div>
+      <div class="art"><div class="phone"><img src="/site/img/phone-in.webp" width="600" height="1301" alt="The staff phone app showing You’re signed in and a Sign Out button" loading="lazy"></div></div>
+    </div>
+  </section>
+
+  <section class="block roll" id="rollcall">
+    <div class="wrap split">
+      <div class="copy">
+        <span class="eyebrow" style="align-self:flex-start;background:rgba(255,255,255,.14)">Emergency roll call</span>
+        <h2>Everyone out.<br>Everyone counted.</h2>
+        <p class="lead">Everyone signed in is on the list: visitors, contractors and staff.</p>
+        <ul class="ticks white">
+          <li><span><strong>Works with no Wi-Fi</strong> at the assembly point.</span></li>
+          <li><span><strong>Several wardens at once.</strong> Their ticks merge into one list.</span></li>
+          <li><span><strong>Call anyone missing</strong> in one tap, and add people who weren’t signed in.</span></li>
+          <li><span><strong>A report every time</strong>, for drills and the real thing.</span></li>
+        </ul>
+      </div>
+      <div class="art"><div class="phone"><img src="/site/img/phone-rollcall-live.webp" width="600" height="1301" alt="Roll call in progress: 7 of 11 safe, with Mark safe buttons" loading="lazy"></div></div>
+    </div>
+  </section>
+
+  <section class="block" id="admin">
+    <div class="wrap">
+      <div class="split">
+        <div class="copy">
+          <span class="eyebrow" style="align-self:flex-start;background:var(--mist);color:var(--teal-d)">Admin</span>
+          <h2>Your whole site, at a glance.</h2>
+          <p style="font-size:18px;color:var(--muted)">Who’s here, who they’re seeing and who flagged a safety answer. Live, from any browser.</p>
+        </div>
+        <div class="art laptop" style="flex:1 1 520px;max-width:640px"><div class="scr"><img src="/site/img/admin-dashboard.webp" width="1600" height="1000" alt="The VSI admin dashboard: visitors on site, sign-ins today, staff in and safety flags" loading="lazy"></div><div class="base"></div></div>
+      </div>
+      <div class="features">
+        <div class="feature"><strong>Your brand</strong><span>Your logo, colours and full-screen wallpapers on every screen.</span></div>
+        <div class="feature"><strong>Keeps working offline</strong><span>If the Wi-Fi drops, the iPad keeps signing people in and catches up.</span></div>
+        <div class="feature"><strong>Auto sign-out</strong><span>Anyone who forgets is signed out at closing time.</span></div>
+        <div class="feature"><strong>Visitor log &amp; CSV</strong><span>Search every visit and export. You choose how long records are kept.</span></div>
+        <div class="feature"><strong>As many iPads as you need</strong><span>Pair each tablet with a 6-digit code.</span></div>
+        <div class="feature"><strong>Email alerts</strong><span>To hosts, team mailboxes and reception.</span></div>
+      </div>
+      <p class="soon"><strong>Coming soon:</strong> Microsoft Teams &amp; Slack alerts, pre-registration and printed visitor badges.</p>
+    </div>
+  </section>
+
+  <section class="block" id="plans" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Two simple plans.</h2>
+        <p>Hosted for you at <strong style="color:var(--ink)">yourcompany.vsi.nz</strong>, with nightly backups and updates included. Unlimited visitors and iPads.</p>
+      </div>
+      <div class="plans">
+        <div class="plan">
+          <h3>Visitor</h3>
+          <p class="price">Reception sign-in for one site</p>
+          <ul class="ticks teal">
+            <li>Visitor, contractor &amp; courier sign-in</li>
+            <li>Health &amp; Safety sign-off</li>
+            <li>Host, team &amp; reception alerts</li>
+            <li>Roll call of visitors</li>
+          </ul>
+          <a class="btn line" href="#demo">Get pricing</a>
+        </div>
+        <div class="plan dark">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h3>Site</h3><span class="eyebrow" style="background:var(--amber);color:var(--ink);letter-spacing:.04em;text-transform:none">Most popular</span></div>
+          <p class="price">Everyone on site, staff included</p>
+          <ul class="ticks">
+            <li>Everything in Visitor</li>
+            <li>Staff in/out on the iPad and phones</li>
+            <li>Location-checked phone sign-in</li>
+            <li>Emergency roll call for everyone</li>
+          </ul>
+          <a class="btn amber" href="#demo">Get pricing</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta" id="demo">
+    <div class="wrap">
+      <div>
+        <h2>See VSI on your iPad.</h2>
+        <p>A 20-minute demo with your logo on the sign-in screen.</p>
+      </div>
+      <!-- Demo requests go to this address. Change it here when the vsi.nz mailbox is set up. -->
+      <a class="btn amber" style="min-height:56px;font-size:18px;padding:0 28px" href="mailto:hello@vsi.nz?subject=VSI%20demo">Book a demo</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span style="display:flex;align-items:center;gap:10px;color:#fff"><img src="/site/vsi-mark.svg" width="26" height="26" alt=""><strong style="font-family:Rokkitt,Georgia,serif;font-size:20px">VSI</strong><span style="color:#93A1B1">Visitor Sign-In</span></span>
+    <span><a href="/admin">Admin login</a> · <a href="mailto:hello@vsi.nz">hello@vsi.nz</a> · © 2026 VSI</span>
+  </div>
+</footer>
+</body>
+</html>

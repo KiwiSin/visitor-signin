@@ -30,5 +30,7 @@ export const config = {
   // Optional: serve each business on its own subdomain, e.g. BASE_DOMAIN=signin.example.com -> acme.signin.example.com
   baseDomain: (process.env.BASE_DOMAIN || '').toLowerCase().replace(/^\.+|\.+$/g, ''),
   // Optional: which business opens at the plain addresses (/admin, /kiosk). Defaults to the first one.
+  // The vsi.nz product page at "/" (off: "/" opens Admin as before). Business subdomains always open the app.
+  landingPage: !['0', 'false', 'off', 'no'].includes(String(process.env.LANDING_PAGE || 'on').toLowerCase()),
   defaultBusiness: (process.env.DEFAULT_BUSINESS || '').toLowerCase(),
 };

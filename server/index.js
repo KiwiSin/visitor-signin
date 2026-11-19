@@ -72,6 +72,7 @@ export async function buildApp({ logger = true } = {}) {
     await app.register(fastifyStatic, {
       root: config.webDist,
       prefix: '/',
+      index: false, // "/" is decided below: product page or the app
       setHeaders(res, filePath) {
         if (filePath.endsWith('index.html') || filePath.endsWith('sw.js') || filePath.endsWith('.webmanifest')) {
           res.setHeader('Cache-Control', 'no-cache');
@@ -79,6 +80,16 @@ export async function buildApp({ logger = true } = {}) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         }
       },
+    });
+  }
+  // "/": the product landing page on the main domain; the app (→ Admin) on a business's own subdomain.
+  if (hasWeb) {
+    app.get('/', (request, reply) => {
+      reply.header('Cache-Control', 'no-cache');
+      const host = String(request.hostname || '').split(':')[0].toLowerCase();
+      const onBusinessSubdomain = config.baseDomain && host.endsWith(`.${config.baseDomain}`) && host !== `www.${config.baseDomain}`;
+      const landing = config.landingPage && !onBusinessSubdomain && fs.existsSync(path.join(config.webDist, 'landing.html'));
+      return reply.sendFile(landing ? 'landing.html' : 'index.html', config.webDist);
     });
   }
   app.setNotFoundHandler((request, reply) => {

@@ -50,7 +50,15 @@ When you buy a domain you can give each business its own subdomain, e.g. `acme.s
 2. Reverse proxy: a certificate covering both (a wildcard certificate via DNS challenge), forwarding all of them to the app.
 3. Stack environment: `APP_URL=https://signin.example.com` and `BASE_DOMAIN=signin.example.com`. Redeploy.
 
-Links the app makes (setup links, staff phone links, emails) then use the subdomain form. The `/b/<web-address>/` form keeps working too, so nothing already sent breaks.
+Links the app makes (setup links, staff phone links, emails) then use the subdomain form.
+
+## The product page at "/"
+
+The main address (e.g. `https://vsi.nz/`, and `www.`) shows the VSI product page, with **Admin login** at the top. Admins of any business sign in there and are taken to their own business. A business's own subdomain (e.g. `acme.vsi.nz/`) still opens its app, not the product page.
+
+- The page is `web/public/landing.html` (pictures and fonts in `web/public/site/`). Edit it there; it ships with the next image build.
+- Demo requests use `hello@vsi.nz` (in two places in the page). Change it if you use another address.
+- To turn the product page off (so "/" opens Admin as before), set `LANDING_PAGE=off` in the stack and redeploy. The `/b/<web-address>/` form keeps working too, so nothing already sent breaks.
 
 ## Business hours and automatic sign-out
 
