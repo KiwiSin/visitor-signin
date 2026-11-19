@@ -32,7 +32,7 @@ function checkNewAdmin(reply, { name, email, password }) {
 }
 
 export default async function authRoutes(app) {
-  app.get('/api/health', async () => ({ ok: true }));
+  app.get('/api/health', async () => ({ ok: true, version: String(process.env.APP_VERSION || 'dev').slice(0, 7) }));
 
   app.get('/api/public/branding', async (request, reply) => {
     const b = await resolveBusiness(request);
@@ -79,6 +79,8 @@ export default async function authRoutes(app) {
       user: userView(user),
       business: business ? { slug: business.slug, name: business.name, status: business.status } : null,
       canManage: canManage(user, business),
+      // The main address (no business in it): the sign-in page shows VSI, not a business's branding.
+      platform: request.businessFrom === 'default',
     };
   });
 

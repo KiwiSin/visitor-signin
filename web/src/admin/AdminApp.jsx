@@ -19,6 +19,12 @@ export default function AdminApp() {
   const load = useCallback(async () => {
     const s = await api('/api/auth/status');
     setStatus(s);
+    if (s.platform && !s.user) {
+      // Main address, nobody signed in: VSI's own sign-in page.
+      applyTheme(VSI_BRAND);
+      document.title = 'VSI · Admin sign in';
+      return;
+    }
     const b = await api('/api/public/branding').catch(() => null);
     setBranding(b);
     applyTheme(b);
@@ -30,7 +36,7 @@ export default function AdminApp() {
   if (status.error) return <Message title="Can’t reach the server">Check that the app is running, then reload.</Message>;
   if (status.needsSetup) return <Setup onDone={load} token={new URLSearchParams(location.search).get('token')} />;
   if (!status.business) return <Message title="Business not found">There is no business at this address. Check the link you were given.</Message>;
-  if (!status.user) return <Login onDone={load} branding={branding} />;
+  if (!status.user) return <Login onDone={load} branding={branding} platform={status.platform} />;
   if (!status.canManage) {
     const u = status.user;
     return (
@@ -95,7 +101,21 @@ function Shell({ user, business, branding, onLogout, children }) {
   );
 }
 
-export function Login({ onDone, branding }) {
+/** VSI's own look, for the sign-in page on the main address and the Host console. */
+export const VSI_BRAND = {
+  accent: '#0F766E',
+  colors: { accentText: '#FFFFFF', barBg: '#0E1B2C', barText: '#FFFFFF', cardBg: '#FFFFFF', cardText: '#0E1B2C', homeText: '#FFFFFF', bannerBg: '#FEF3C7', bannerText: '#78350F', navBg: '#0E1B2C', navText: '#E5E7EB' },
+};
+
+export function VsiLogo({ size = 40, dark = false }) {
+  return (
+    <span className="vsi-logo" style={{ color: dark ? '#FFFFFF' : '#0E1B2C', fontSize: size * 0.82 }}>
+      <img src="/site/vsi-mark.svg" width={size} height={size} alt="" />VSI
+    </span>
+  );
+}
+
+export function Login({ onDone, branding, platform = false }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -115,6 +135,22 @@ export function Login({ onDone, branding }) {
       setError(err.message);
     }
   };
+  if (platform) {
+    return (
+      <div className="a-center vsi-login">
+        <a className="vsi-home" href="/"><VsiLogo size={38} dark /></a>
+        <form className="a-auth" onSubmit={submit}>
+          <h1 className="vsi-h">Admin sign in</h1>
+          <p className="sub" style={{ margin: '-8px 0 4px', color: 'var(--muted)', fontSize: 15 }}>Sign in to manage your business’s visitors, staff and tablets.</p>
+          <label className="a-field">Email<input className="a-input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+          <label className="a-field">Password<input className="a-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+          {error && <div className="a-msg bad" role="alert">{error}</div>}
+          <button className="a-btn primary" type="submit" style={{ justifyContent: 'center', height: 48, fontSize: 16 }}>Sign in</button>
+        </form>
+        <a className="vsi-back" href="/">← Back to vsi.nz</a>
+      </div>
+    );
+  }
   return (
     <div className="a-center">
       <form className="a-auth" onSubmit={submit}>

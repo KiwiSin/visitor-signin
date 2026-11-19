@@ -9,7 +9,10 @@ RUN npm run build
 # ---- Runtime -------------------------------------------------------------------
 FROM node:22-alpine
 WORKDIR /app
-ENV NODE_ENV=production \
+# The commit this image was built from: shown at /api/health so you can check a redeploy picked it up.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION \
+    NODE_ENV=production \
     UPLOAD_DIR=/data/uploads \
     PORT=8080
 # pg_dump / psql for backups; tzdata so TZ works

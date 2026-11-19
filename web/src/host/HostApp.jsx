@@ -2,18 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { api, fmtDate, fmtDateTime } from '../api.js';
 import { IconCog, IconHome, IconStaff } from '../icons.jsx';
-import { Login, Modal, Toggle, useFlash } from '../admin/AdminApp.jsx';
+import { Login, Modal, Toggle, useFlash, VSI_BRAND } from '../admin/AdminApp.jsx';
+import { applyTheme } from '../theme.js';
 
 /** /host — the Host Admin console: every business on this platform. */
 export default function HostApp() {
   const [status, setStatus] = useState(null);
   const load = useCallback(() => api('/api/auth/status').then(setStatus).catch(() => setStatus({ error: true })), []);
-  useEffect(() => { document.title = 'Host console · Visitor Sign-In'; load(); }, [load]);
+  useEffect(() => { document.title = 'Host console · VSI'; applyTheme(VSI_BRAND); load(); }, [load]);
 
   if (!status) return null;
   if (status.error) return <Center title="Can’t reach the server">Check that the app is running, then reload.</Center>;
   if (status.needsSetup) return <Center title="Not set up yet">Open the first-time setup link from the app container’s log to create the Host Admin account.</Center>;
-  if (!status.user) return <Login onDone={load} branding={null} />;
+  if (!status.user) return <Login onDone={load} branding={null} platform />;
   if (!status.user.isHost) {
     return <Center title="Host Admins only">This console is for the people who run the platform. {status.user.businessSlug && <a href={`/b/${status.user.businessSlug}/admin`}>Go to your business admin</a>}</Center>;
   }

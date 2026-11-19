@@ -65,7 +65,8 @@ export async function resolveBusiness(request) {
       if (sub && !sub.includes('.') && sub !== 'www') b = await businessBySlug(sub);
     }
   }
-  if (!b && !slug) b = await defaultBusiness();
+  request.businessFrom = b ? (slug ? 'address' : 'subdomain') : null;
+  if (!b && !slug) { b = await defaultBusiness(); request.businessFrom = b ? 'default' : null; }
   request.business = b;
   return b;
 }
