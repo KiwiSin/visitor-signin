@@ -540,6 +540,18 @@ function Safety({ settings, save, setFlash }) {
           <textarea className="a-textarea" rows={3} value={privacy.notice} onChange={(e) => setPrivacy({ ...privacy, notice: e.target.value })} /></label>
         <label className="a-field" style={{ maxWidth: 260 }}>Delete visit records after (months)
           <input className="a-input" type="number" min="1" max="120" value={privacy.retentionMonths} onChange={(e) => setPrivacy({ ...privacy, retentionMonths: e.target.value })} /></label>
+        <div className="a-toggle-row">
+          <div><strong>Remember past visitors</strong>
+            <div className="sub" style={{ margin: '2px 0 0' }}>As someone types their name on the tablet, it suggests past visitors so they can fill in their details with one tap. Only name and company are shown in the list.</div></div>
+          <Toggle on={privacy.rememberVisitors !== false} label="Remember past visitors" onChange={(v) => setPrivacy({ ...privacy, rememberVisitors: v })} />
+        </div>
+        {privacy.rememberVisitors !== false && (
+          <fieldset className="a-field" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend style={{ marginBottom: 6 }}>Before filling in their mobile and email</legend>
+            <label className="a-radio"><input type="radio" name="recallcheck" checked={privacy.recallCheck !== 'none'} onChange={() => setPrivacy({ ...privacy, recallCheck: 'mobile' })} /> Ask for the last 3 digits of their mobile (recommended)</label>
+            <label className="a-radio"><input type="radio" name="recallcheck" checked={privacy.recallCheck === 'none'} onChange={() => setPrivacy({ ...privacy, recallCheck: 'none' })} /> Fill straight away (anyone at the tablet could see a past visitor’s mobile and email)</label>
+          </fieldset>
+        )}
         <div><button type="button" className="a-btn primary" onClick={() => save('privacy', privacy, 'Privacy settings saved.')}>Save</button></div>
       </section>
     </>

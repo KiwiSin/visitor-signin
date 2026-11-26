@@ -246,7 +246,8 @@ export default function Kiosk() {
     );
   } else if (screen === 'details') {
     body = (<>{header(stepBar('details'))}
-      <Details types={types} form={form} setF={setF} onBack={goHome} onNext={() => setScreen('host')} /></>);
+      <Details types={types} form={form} setF={setF} onBack={goHome} onNext={() => setScreen('host')}
+        recall={data.rememberVisitors && online ? { kfetch, check: data.recallCheck } : null} /></>);
   } else if (screen === 'host') {
     body = (<>{header(stepBar('host'))}
       <Host staff={data.staff} type={type} form={form} setF={setF} onBack={() => setScreen('details')}
@@ -343,9 +344,45 @@ function Home({ branding, onSignIn, onSignOut, onStaff, online, outboxCount }) {
 }
 
 /* --------------------------------------------------------------- Details */
-function Details({ types, form, setF, onBack, onNext }) {
+function Details({ types, form, setF, onBack, onNext, recall }) {
   const type = types.find((t) => t.key === form.type);
   const [error, setError] = useState('');
+  // Remember past visitors: suggestions while typing the name (name + company only).
+  const [suggest, setSuggest] = useState([]);
+  const [picked, setPicked] = useState(null);      // the past visitor tapped, waiting for the mobile check
+  const [last3, setLast3] = useState('');
+  const [recallMsg, setRecallMsg] = useState(null); // { kind: 'ok' | 'bad', text }
+  const [filledFor, setFilledFor] = useState(null); // name filled from a past visit (stop suggesting)
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    const q = form.name.trim();
+    if (!recall || dismissed || picked || q.length < 3 || q === filledFor) { setSuggest([]); return undefined; }
+    const t = setTimeout(() => {
+      recall.kfetch(`/api/kiosk/visitors/suggest?q=${encodeURIComponent(q)}`).then(setSuggest).catch(() => setSuggest([]));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [form.name, recall, dismissed, picked, filledFor]);
+  const fill = async (who, code) => {
+    try {
+      const r = await recall.kfetch(`/api/kiosk/visitors/${who.id}/recall`, { method: 'POST', body: { last3: code } });
+      const typeOk = r.type && types.some((t) => t.key === r.type);
+      setF({ name: r.name, company: r.company, mobile: r.mobile, email: r.email, ...(typeOk ? { type: r.type } : {}) });
+      setFilledFor(r.name);
+      setPicked(null);
+      setLast3('');
+      setSuggest([]);
+      setRecallMsg({ kind: 'ok', text: 'Welcome back! We’ve filled in your details from last time. Check they’re still right.' });
+    } catch (err) {
+      if (err.code === 'locked') { setPicked(null); setDismissed(true); }
+      setRecallMsg({ kind: 'bad', text: err.message });
+    }
+  };
+  const choose = (who) => {
+    setRecallMsg(null);
+    if (recall.check === 'none') { fill(who, ''); return; }
+    setPicked(who);
+    setLast3('');
+  };
   const next = () => {
     if (!form.name.trim()) return setError('Please enter your full name.');
     if (form.mobile.replace(/\D/g, '').length < 7) return setError('Please enter your mobile number.');
@@ -372,7 +409,35 @@ function Details({ types, form, setF, onBack, onNext }) {
           ))}
         </div>
         <div className="k-form">
-          {field('Full name *', 'name', { autoComplete: 'name', autoCapitalize: 'words' })}
+          <div className="k-namebox">
+            {field('Full name *', 'name', { autoComplete: 'off', autoCapitalize: 'words' })}
+            {suggest.length > 0 && (
+              <div className="k-suggest" role="listbox" aria-label="Been here before?">
+                <div className="k-suggest-head"><span>Been here before? Tap your name</span>
+                  <button type="button" className="k-link" onClick={() => setDismissed(true)}>No thanks</button></div>
+                {suggest.map((v) => (
+                  <button type="button" role="option" aria-selected="false" key={v.id} className="k-suggest-row" onClick={() => choose(v)}>
+                    <span className="k-avatar">{initials(v.name)}</span>
+                    <span><strong>{v.name}</strong>{v.company ? <em> · {v.company}</em> : null}</span>
+                    <span className="k-suggest-when">Last here {new Date(v.last_visit).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' })}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {picked && (
+            <form className="k-recall" onSubmit={(e) => { e.preventDefault(); fill(picked, last3); }}>
+              <label className="k-field">Hi {picked.name.split(' ')[0]}! To fill in your details, enter the last 3 digits of your mobile
+                <input className="k-input" inputMode="numeric" pattern="[0-9]*" maxLength={3} autoFocus value={last3}
+                  onChange={(e) => setLast3(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-label="Last 3 digits of your mobile" />
+              </label>
+              <div className="k-recall-btns">
+                <button type="button" className="k-btn" onClick={() => { setPicked(null); setRecallMsg(null); }}>That’s not me</button>
+                <button type="submit" className="k-btn primary" disabled={last3.length !== 3}>Fill my details</button>
+              </div>
+            </form>
+          )}
+          {recallMsg && <div className={recallMsg.kind === 'ok' ? 'k-recall-ok' : 'k-error'} role="status">{recallMsg.text}</div>}
           {type?.ask_company && field('Company', 'company', { autoComplete: 'organization', autoCapitalize: 'words' })}
           {field('Mobile *', 'mobile', { type: 'tel', inputMode: 'tel', autoComplete: 'tel' })}
           {type?.ask_email && field('Email', 'email', { type: 'email', inputMode: 'email', autoComplete: 'email', autoCapitalize: 'off' })}

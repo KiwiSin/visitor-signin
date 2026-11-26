@@ -511,6 +511,8 @@ export default async function adminRoutes(app) {
         next = {
           notice: str(b.notice, 600),
           retentionMonths: Math.min(120, Math.max(1, Number(b.retentionMonths) || 12)),
+          rememberVisitors: bool(b.rememberVisitors),
+          recallCheck: b.recallCheck === 'none' ? 'none' : 'mobile',
         };
       } else {
         return reply.code(404).send({ error: 'Unknown settings section.' });

@@ -94,6 +94,8 @@ export const DEFAULTS = {
   privacy: {
     notice: 'We collect your details to keep everyone on site safe and to let your host know you have arrived. They are kept for 12 months, then deleted. Ask reception if you would like a copy or a correction.',
     retentionMonths: 12,
+    rememberVisitors: true,   // suggest past visitors' details as they type their name on the tablet
+    recallCheck: 'mobile',    // before filling: mobile = ask the last 3 digits of their mobile | none
   },
 };
 

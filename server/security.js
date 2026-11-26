@@ -57,7 +57,7 @@ export function decrypt(blob) {
 /** Very small in-memory limiter for login / pairing attempts. */
 export function makeLimiter({ max, windowMs }) {
   const hits = new Map();
-  return (key) => {
+  const limiter = (key) => {
     const now = Date.now();
     const entry = hits.get(key);
     if (!entry || entry.reset < now) {
@@ -67,4 +67,6 @@ export function makeLimiter({ max, windowMs }) {
     entry.count += 1;
     return entry.count <= max;
   };
+  limiter.reset = (key) => hits.delete(key);
+  return limiter;
 }
