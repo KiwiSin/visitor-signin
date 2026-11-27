@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { IconCog, IconHome, IconList, IconStaff, IconTablet, IconWarn } from '../icons.jsx';
@@ -31,6 +31,11 @@ export default function AdminApp() {
     document.title = `${b?.companyName || 'Visitor Sign-In'} · Admin`;
   }, []);
   useEffect(() => { load().catch(() => setStatus({ error: true })); }, [load]);
+  useEffect(() => {
+    const again = () => load().catch(() => setStatus({ error: true }));
+    window.addEventListener('vs-signed-out', again);
+    return () => window.removeEventListener('vs-signed-out', again);
+  }, [load]);
 
   if (!status) return null;
   if (status.error) return <Message title="Can’t reach the server">Check that the app is running, then reload.</Message>;
@@ -69,7 +74,7 @@ export default function AdminApp() {
 }
 
 function Message({ title, children }) {
-  return <div className="a-center"><div className="a-auth"><img src="/logo.svg" alt="Visitor Sign-In" /><h1>{title}</h1><p>{children}</p></div></div>;
+  return <div className="a-center"><div className="a-auth"><VsiLogo size={44} /><h1>{title}</h1><p>{children}</p></div></div>;
 }
 
 function Shell({ user, business, branding, onLogout, children }) {
@@ -95,6 +100,7 @@ function Shell({ user, business, branding, onLogout, children }) {
         {user.isHost && <a href="/host">Host console ↗</a>}
         <div className="who">{business.name}<br />Signed in as {user.name}</div>
         <button type="button" className="link" onClick={logout}>Sign out</button>
+        <BuildLine />
       </nav>
       <main className="a-main">{children}</main>
     </div>
@@ -106,6 +112,15 @@ export const VSI_BRAND = {
   accent: '#0F766E',
   colors: { accentText: '#FFFFFF', barBg: '#0E1B2C', barText: '#FFFFFF', cardBg: '#FFFFFF', cardText: '#0E1B2C', homeText: '#FFFFFF', bannerBg: '#FEF3C7', bannerText: '#78350F', navBg: '#0E1B2C', navText: '#E5E7EB' },
 };
+
+/** "Build abc1234 · 27 Nov 2026" — which version is running, set when the image is built. */
+export function BuildLine() {
+  // eslint-disable-next-line no-undef
+  const b = typeof __BUILD__ !== 'undefined' ? __BUILD__ : null;
+  if (!b) return null;
+  const date = new Date(b.date).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+  return <div className="a-build" title={b.version}>Build {b.version === 'dev' ? 'dev' : b.version.slice(0, 7)} · {date}</div>;
+}
 
 export function VsiLogo({ size = 40, dark = false }) {
   return (
@@ -165,6 +180,36 @@ export function Login({ onDone, branding, platform = false }) {
   );
 }
 
+/** First run on a new server: bring everything across from a backup instead of starting fresh. */
+function RestoreInstead({ token }) {
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const input = useRef(null);
+  const pick = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    setMsg(['', 'Uploading and checking the backup…']);
+    try {
+      const { restoreFrom, waitForRestart } = await import('../host/Backups.jsx');
+      const r = await restoreFrom(file, { setupToken: token });
+      setMsg(['ok', `Backup checked (${r.counts?.businesses ?? 0} businesses). Restarting… you’ll then sign in with your usual email and password.${r.keyMismatch ? ' This server’s SECRET_KEY differs from the old one: re-enter saved email passwords afterwards.' : ''}`]);
+      window.history.replaceState(null, '', '/admin');
+      await waitForRestart('/admin');
+    } catch (e) {
+      setMsg(['bad', e.message]);
+      setBusy(false);
+      input.current.value = '';
+    }
+  };
+  return (
+    <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
+      <div>Moving from another server? <button type="button" className="a-link" disabled={busy} onClick={() => input.current?.click()}>Restore a backup</button></div>
+      <input ref={input} type="file" accept=".tgz,.enc,application/gzip" hidden onChange={(e) => pick(e.target.files?.[0])} aria-label="Backup file to restore" />
+      {msg && <div className={`a-msg ${msg[0]}`} role="status">{msg[1]}</div>}
+    </div>
+  );
+}
+
 function Setup({ onDone, token }) {
   const [f, setF] = useState({ companyName: '', name: '', email: '', password: '' });
   const [error, setError] = useState('');
@@ -183,7 +228,7 @@ function Setup({ onDone, token }) {
   return (
     <div className="a-center">
       <form className="a-auth" onSubmit={submit}>
-        <img src="/logo.svg" alt="Visitor Sign-In" />
+        <VsiLogo size={44} />
         <h1>Welcome. Let’s set up</h1>
         <p className="sub" style={{ color: 'var(--muted)', fontSize: 14 }}>Create the Host Admin account (you run this platform) and name your company, the first business. You can add more businesses later in the Host console.</p>
         {!token && <div className="a-msg warn">Open this page using the setup link printed in the app container’s log (Portainer › Containers › app › Logs).</div>}
@@ -194,6 +239,7 @@ function Setup({ onDone, token }) {
           <input className="a-input" type="password" autoComplete="new-password" minLength={10} value={f.password} onChange={set('password')} required /></label>
         {error && <div className="a-msg bad" role="alert">{error}</div>}
         <button className="a-btn primary" type="submit" style={{ justifyContent: 'center', height: 46 }}>Create admin account</button>
+        {token && <RestoreInstead token={token} />}
       </form>
     </div>
   );

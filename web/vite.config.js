@@ -7,6 +7,9 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 export default defineConfig({
   root,
   plugins: [react()],
+  define: {
+    __BUILD__: JSON.stringify({ version: process.env.APP_VERSION || 'dev', date: new Date().toISOString() }),
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

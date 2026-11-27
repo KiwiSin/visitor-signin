@@ -24,8 +24,15 @@ export async function api(path, { method = 'GET', body, headers = {}, raw = fals
     throw new ApiError('Can’t reach the server. Check the network connection.', 0, 'offline');
   }
   if (raw) return res;
-  const data = res.headers.get('content-type')?.includes('application/json') ? await res.json() : null;
-  if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.code);
+  const data = res.headers.get('content-type')?.includes('application/json') ? await res.json().catch(() => null) : null;
+  if (!res.ok) {
+    // Signed out (session ended, password changed elsewhere, restored backup): show the sign-in page.
+    if (res.status === 401 && /^\/api\/(admin|host)\//.test(path)) window.dispatchEvent(new Event('vs-signed-out'));
+    if (res.status >= 500 && !data?.error) {
+      throw new ApiError(`The server had a problem (HTTP ${res.status}). Try again in a moment; if it keeps happening, check the app’s log.`, res.status, 'server');
+    }
+    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.code);
+  }
   return data;
 }
 

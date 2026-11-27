@@ -12,6 +12,9 @@ import kioskRoutes from './routes/kiosk.js';
 import rollCallRoutes from './routes/rollcall.js';
 import hostRoutes from './routes/host.js';
 import phoneRoutes from './routes/phone.js';
+import backupRoutes from './routes/backup.js';
+import { startScheduler } from './backup/service.js';
+import { applyPendingRestore } from './restore.js';
 import { startWorker } from './worker.js';
 
 export async function buildApp({ logger = true } = {}) {
@@ -54,6 +57,7 @@ export async function buildApp({ logger = true } = {}) {
   await app.register(rollCallRoutes);
   await app.register(hostRoutes);
   await app.register(phoneRoutes);
+  await app.register(backupRoutes);
 
   // Uploaded logos and wallpapers (signatures live in a private folder and are never served here).
   const publicUploads = path.join(config.uploadDir, 'public');
@@ -132,14 +136,18 @@ export function withHead(html, page) {
 
 async function main() {
   const app = await buildApp();
+  // A restore staged from the Host console is swapped in here, before anything opens the database.
+  await applyPendingRestore(app.log);
   await waitForDb(app.log);
   await migrate(app.log);
   await prepareSetup(app.log);
   const stopWorker = startWorker(app.log);
+  const stopBackups = startScheduler(app.log);
 
   const shutdown = async (signal) => {
     app.log.info(`${signal} received, shutting down`);
     stopWorker();
+    stopBackups();
     await app.close();
     await pool.end();
     process.exit(0);

@@ -410,8 +410,8 @@ function Email({ settings, save, setFlash }) {
           <>
             <div className="a-grid2">
               <label className="a-field">Mail server <span className="hint">Name or IP address</span><input className="a-input" placeholder="mail.company.local" value={e.host} onChange={(x) => set({ host: x.target.value })} /></label>
-              <div className="a-row" style={{ alignItems: 'flex-end' }}>
-                <label className="a-field" style={{ width: 100 }}>Port<input className="a-input" inputMode="numeric" value={e.port} onChange={(x) => set({ port: x.target.value.replace(/\D/g, '') })} /></label>
+              <div className="a-form-row" style={{ flexWrap: 'nowrap' }}>
+                <label className="a-field" style={{ width: 100, flex: 'none' }}>Port<input className="a-input" inputMode="numeric" value={e.port} onChange={(x) => set({ port: x.target.value.replace(/\D/g, '') })} /></label>
                 <label className="a-field" style={{ flex: 1 }}>Security
                   <select className="a-select" value={e.security} onChange={(x) => set({ security: x.target.value })}>
                     <option value="none">None (port 25 relay)</option>
@@ -438,8 +438,8 @@ function Email({ settings, save, setFlash }) {
         )}
         <div className="a-row"><button type="button" className="a-btn primary" onClick={saveEmail}>Save email settings</button></div>
         {settings.email.method !== 'none' && (
-          <div className="a-row" style={{ alignItems: 'flex-end', borderTop: '1px solid var(--line)', paddingTop: 16 }}>
-            <label className="a-field" style={{ flex: 1, minWidth: 240 }}>Send a test email to<input className="a-input" type="email" value={testTo} onChange={(x) => setTestTo(x.target.value)} /></label>
+          <div className="a-form-row" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
+            <label className="a-field" style={{ flex: '1 1 240px' }}>Send a test email to<input className="a-input" type="email" value={testTo} onChange={(x) => setTestTo(x.target.value)} /></label>
             <button type="button" className="a-btn" disabled={busy} onClick={test}>{busy ? 'Sending…' : 'Send test'}</button>
           </div>
         )}
@@ -603,8 +603,9 @@ function Users({ setFlash, me }) {
   const [users, setUsers] = useState([]);
   const [f, setF] = useState({ name: '', email: '', password: '' });
   const [pw, setPw] = useState({ current: '', password: '' });
+  const [managers, setManagers] = useState([]);
   const load = useCallback(() => api('/api/admin/users').then(setUsers).catch(() => {}), []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); api('/api/admin/managers').then(setManagers).catch(() => {}); }, [load]);
   const add = async (e) => {
     e.preventDefault();
     try {
@@ -637,6 +638,21 @@ function Users({ setFlash, me }) {
   };
   return (
     <>
+      {managers.length > 0 && (
+        <section className="a-card">
+          <h2>Your business manager</h2>
+          <p className="sub" style={{ margin: 0 }}>Set by your provider. They can also open this admin, and are who to ask for help.</p>
+          <div className="a-links">
+            {managers.map((m) => (
+              <div key={m.id} className="a-link-row">
+                <strong>{m.name}</strong>
+                <a href={`mailto:${m.email}`}>{m.email}</a>
+                {m.contact ? <span className="badge blue">Point of contact</span> : <span className="badge">Also admin</span>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="a-card">
         <h2>People who can sign in to Admin</h2>
         <div className="a-table-wrap">
@@ -651,7 +667,7 @@ function Users({ setFlash, me }) {
             </tbody>
           </table>
         </div>
-        <form onSubmit={add} className="a-row" style={{ alignItems: 'flex-end' }}>
+        <form onSubmit={add} className="a-form-row">
           <label className="a-field">Name<input className="a-input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
           <label className="a-field">Email<input className="a-input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></label>
           <label className="a-field">Temporary password<input className="a-input" type="password" autoComplete="new-password" minLength={10} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /></label>
@@ -660,7 +676,7 @@ function Users({ setFlash, me }) {
       </section>
       <section className="a-card">
         <h2>Change your password</h2>
-        <form onSubmit={changePw} className="a-row" style={{ alignItems: 'flex-end' }}>
+        <form onSubmit={changePw} className="a-form-row">
           <label className="a-field">Current password<input className="a-input" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required /></label>
           <label className="a-field">New password<input className="a-input" type="password" autoComplete="new-password" minLength={10} value={pw.password} onChange={(e) => setPw({ ...pw, password: e.target.value })} required /></label>
           <button type="submit" className="a-btn primary">Change password</button>

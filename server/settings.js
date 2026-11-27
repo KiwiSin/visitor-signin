@@ -137,7 +137,8 @@ export const PLATFORM_DEFAULTS = {
 };
 
 export async function getPlatformSettings() {
-  const rows = await many('SELECT key, value FROM platform_settings');
+  // Keys starting with "_" are internal (e.g. backup destinations) and never sent to the browser.
+  const rows = await many(`SELECT key, value FROM platform_settings WHERE key NOT LIKE '\\_%'`);
   const stored = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return { ...PLATFORM_DEFAULTS, ...stored };
 }

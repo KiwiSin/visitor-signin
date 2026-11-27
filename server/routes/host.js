@@ -1,8 +1,8 @@
 // Host Admin console: the businesses on this platform.
-import { audit, requireHost } from '../auth.js';
+import { audit, requireHost, SESSION_COOKIE } from '../auth.js';
 import { businessUrl, createBusiness, freeSlug, slugify, validSlug } from '../business.js';
 import { many, one, query, tx } from '../db.js';
-import { hashPassword, randomToken, sha256 } from '../security.js';
+import { hashPassword, randomToken, sha256, verifyPassword } from '../security.js';
 import { getPlatformSettings, savePlatformSetting } from '../settings.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -115,9 +115,69 @@ export default async function hostRoutes(app) {
       return getPlatformSettings();
     });
 
+    // ---- My account (the signed-in Host Admin) ----
+    h.get('/api/host/me', async (request) => {
+      const me = await one('SELECT id, name, email, business_id, last_login_at FROM admin_users WHERE id = $1', [request.user.id]);
+      const links = await many(`SELECT l.business_id, l.contact FROM admin_business_links l WHERE l.admin_id = $1`, [request.user.id]);
+      return { ...me, links };
+    });
+
+    h.put('/api/host/me', async (request, reply) => {
+      const name = str(request.body?.name, 120);
+      const email = String(request.body?.email || '').trim().toLowerCase();
+      if (!name || !EMAIL_RE.test(email)) return bad(reply, 'Enter your name and a valid email.');
+      const cur = await one('SELECT email, password_hash FROM admin_users WHERE id = $1', [request.user.id]);
+      // Changing the sign-in email needs the current password.
+      if (email !== cur.email && !(await verifyPassword(String(request.body?.current || ''), cur.password_hash))) {
+        return bad(reply, 'Enter your current password to change your email.');
+      }
+      try {
+        await query('UPDATE admin_users SET name = $2, email = $3 WHERE id = $1', [request.user.id, name, email]);
+      } catch (e) {
+        if (e.code === '23505') return bad(reply, 'That email already has an account.');
+        throw e;
+      }
+      await audit(request.user.id, 'host.me.update', { emailChanged: email !== cur.email });
+      return { ok: true, name, email };
+    });
+
+    h.put('/api/host/me/password', async (request, reply) => {
+      const { current, password } = request.body || {};
+      const u = await one('SELECT password_hash FROM admin_users WHERE id = $1', [request.user.id]);
+      if (!(await verifyPassword(String(current || ''), u.password_hash))) return bad(reply, 'Your current password is wrong.');
+      if (!password || String(password).length < 10) return bad(reply, 'Use a password of at least 10 characters.');
+      await query('UPDATE admin_users SET password_hash = $2 WHERE id = $1', [request.user.id, await hashPassword(String(password))]);
+      // Sign out everywhere else; keep this session.
+      await query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [request.user.id, sha256(request.cookies[SESSION_COOKIE] || '')]);
+      await audit(request.user.id, 'host.me.password');
+      return { ok: true };
+    });
+
+    // "Also admin of": businesses this admin looks after as business manager / point of contact.
+    h.put('/api/host/admins/:id/links', async (request, reply) => {
+      const id = Number(request.params.id);
+      const admin = await one('SELECT id FROM admin_users WHERE id = $1', [id]);
+      if (!admin) return reply.code(404).send({ error: 'Admin not found.' });
+      const links = (Array.isArray(request.body?.links) ? request.body.links : [])
+        .map((l) => ({ business_id: Number(l.business_id), contact: l.contact !== false }))
+        .filter((l) => Number.isInteger(l.business_id));
+      await tx(async (c) => {
+        await c.query('DELETE FROM admin_business_links WHERE admin_id = $1', [id]);
+        for (const l of links) {
+          await c.query(`INSERT INTO admin_business_links (admin_id, business_id, contact) SELECT $1, id, $3 FROM businesses WHERE id = $2
+                         ON CONFLICT DO NOTHING`, [id, l.business_id, l.contact]);
+        }
+      });
+      await audit(request.user.id, 'host.admin.links', { id, links: links.length });
+      return many('SELECT business_id, contact FROM admin_business_links WHERE admin_id = $1', [id]);
+    });
+
     // ---- Host Admin accounts ----
     h.get('/api/host/admins', async () => many(
-      `SELECT u.id, u.name, u.email, u.last_login_at, b.name AS business FROM admin_users u LEFT JOIN businesses b ON b.id = u.business_id
+      `SELECT u.id, u.name, u.email, u.last_login_at, b.name AS business,
+              coalesce((SELECT json_agg(json_build_object('business_id', l.business_id, 'contact', l.contact, 'name', lb.name) ORDER BY lb.name)
+                          FROM admin_business_links l JOIN businesses lb ON lb.id = l.business_id WHERE l.admin_id = u.id), '[]') AS links
+         FROM admin_users u LEFT JOIN businesses b ON b.id = u.business_id
         WHERE u.is_host ORDER BY u.name`,
     ));
 

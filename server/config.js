@@ -24,6 +24,9 @@ export const config = {
   secureCookies: appUrl.startsWith('https://'),
   trustProxy: (process.env.TRUST_PROXY ?? 'true') !== 'false',
   uploadDir: process.env.UPLOAD_DIR || path.join(root, 'data', 'uploads'),
+  // Backups, restore staging and the data kept from before a restore (its own Docker volume).
+  appDataDir: process.env.APP_DATA_DIR || path.join(path.dirname(process.env.UPLOAD_DIR || path.join(root, 'data', 'uploads')), 'vsi'),
+  backupTickMs: Number(process.env.BACKUP_TICK_MS || 60_000),
   webDist: path.join(root, 'web', 'dist'),
   migrationsDir: path.join(root, 'migrations'),
   timeZone: process.env.TZ || 'Pacific/Auckland',

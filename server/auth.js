@@ -35,7 +35,8 @@ export async function currentUser(request) {
   const token = request.cookies[SESSION_COOKIE];
   request.currentUser = token
     ? await one(
-      `SELECT u.id, u.name, u.email, u.role, u.business_id, u.is_host, b.slug AS business_slug, b.name AS business_name
+      `SELECT u.id, u.name, u.email, u.role, u.business_id, u.is_host, b.slug AS business_slug, b.name AS business_name,
+              coalesce((SELECT array_agg(l.business_id) FROM admin_business_links l WHERE l.admin_id = u.id), '{}') AS linked_ids
          FROM sessions s JOIN admin_users u ON u.id = s.user_id LEFT JOIN businesses b ON b.id = u.business_id
         WHERE s.token_hash = $1 AND s.expires_at > now()`,
       [sha256(token)],
@@ -44,8 +45,9 @@ export async function currentUser(request) {
   return request.currentUser;
 }
 
-/** Can this user manage this business? Host Admins can manage every business. */
-export const canManage = (user, business) => !!(user && business && (user.is_host || user.business_id === business.id));
+/** Can this user manage this business? Host Admins can manage every business; "also admin of" links add more. */
+export const canManage = (user, business) => !!(user && business
+  && (user.is_host || user.business_id === business.id || (user.linked_ids || []).includes(business.id)));
 
 /** preHandler: an admin of the business this request is for. Sets request.user and request.business. */
 export async function requireAdmin(request, reply) {

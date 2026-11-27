@@ -11,6 +11,8 @@ const setupLimit = makeLimiter({ max: 20, windowMs: 15 * 60 * 1000 });
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 let setupToken = null;
+/** The one-time first-run link's token (also lets a brand-new install be restored from a backup). */
+export const isSetupToken = (t) => !!setupToken && typeof t === 'string' && t === setupToken;
 
 /** Called on start: if nobody can log in yet, print a one-time setup link for the Host Admin. */
 export async function prepareSetup(log) {

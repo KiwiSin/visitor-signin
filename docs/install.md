@@ -110,4 +110,7 @@ Who appears in a roll call: visitors and contractors signed in, and staff marked
 | iPad shows "Offline" | Check its Wi-Fi and that it can open the address in Safari. Sign-ins are kept and sent when it reconnects. |
 | Warden's roll call says "Open from your warden link" | The link was turned off or replaced. Send a new one from Staff & teams. |
 | iPad asks for a code again | It was re-paired or removed in Admin. Make a new code in Admin › Tablets. |
+| Signs in, then straight back to the sign-in page | The session cookie is marked secure when `APP_URL` starts with `https://`. Open the app on that https address (through your proxy), not on `http://server:8080`, or set `APP_URL` to the http address while testing. |
+| Can't find the volumes in Portainer | Compose puts the stack name in front: a stack called `vsi` has `vsi_db`, `vsi_uploads` and `vsi_appdata`. |
+| Moving to a new server | See [backup.md](backup.md): download a backup, deploy the new stack, choose *Restore a backup* on its setup screen. |
 | Forgot the admin password | Another admin can add you again. If nobody can sign in, run `docker exec -it <db-container> psql -U visitor -c "delete from admin_users"`, restart the app and use the new setup link. |

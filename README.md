@@ -67,13 +67,14 @@ Full guide: [docs/install.md](docs/install.md). Hosting other businesses: [docs/
 
 ## Backups and restore
 
-The `backup` service writes `visitor-db-*.dump` and `visitor-uploads-*.tar.gz` every night to `BACKUP_PATH` (a named volume by default; set a host path such as `/mnt/nas/visitor-backups` to keep them off the server, and make it writable by user id 1000).
+Host console › **Backups**:
 
-Restore a database backup:
+- **Download backup**: one file (`vsi-backup-….tgz`) with the whole database and every uploaded file.
+- **Restore a backup**: checks the file first, then swaps it in and restarts. The data it replaced is kept until you delete it.
+- **One business**: download a single business's data on its own.
+- **Automatic backups**: every night (3am by default, keeps 14) to this server, Google Drive, Nextcloud/WebDAV or S3-compatible storage, with optional passphrase encryption.
 
-```sh
-docker exec -i <db-container> pg_restore -U visitor -d visitor --clean --if-exists < visitor-db-YYYYMMDD-HHMM.dump
-```
+Moving to a new server: deploy the stack, open the first-time setup link from the log, choose **Restore a backup**. Full guide: [docs/backup.md](docs/backup.md).
 
 ## Development
 

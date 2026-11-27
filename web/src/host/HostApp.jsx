@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { api, fmtDate, fmtDateTime } from '../api.js';
-import { IconCog, IconHome, IconStaff } from '../icons.jsx';
-import { Login, Modal, Toggle, useFlash, VSI_BRAND } from '../admin/AdminApp.jsx';
+import { IconCog, IconHome, IconList, IconSignIn, IconStaff } from '../icons.jsx';
+import { BuildLine, Login, Modal, Toggle, useFlash, VSI_BRAND, VsiLogo } from '../admin/AdminApp.jsx';
+import Account, { LinksEditor } from './Account.jsx';
+import Backups from './Backups.jsx';
 import { applyTheme } from '../theme.js';
 
 /** /host — the Host Admin console: every business on this platform. */
@@ -10,10 +12,11 @@ export default function HostApp() {
   const [status, setStatus] = useState(null);
   const load = useCallback(() => api('/api/auth/status').then(setStatus).catch(() => setStatus({ error: true })), []);
   useEffect(() => { document.title = 'Host console · VSI'; applyTheme(VSI_BRAND); load(); }, [load]);
+  useEffect(() => { window.addEventListener('vs-signed-out', load); return () => window.removeEventListener('vs-signed-out', load); }, [load]);
 
   if (!status) return null;
   if (status.error) return <Center title="Can’t reach the server">Check that the app is running, then reload.</Center>;
-  if (status.needsSetup) return <Center title="Not set up yet">Open the first-time setup link from the app container’s log to create the Host Admin account.</Center>;
+  if (status.needsSetup) return <Center title="Not set up yet">Open the first-time setup link from the app container’s log to create the Host Admin account, or to restore a backup from another server.</Center>;
   if (!status.user) return <Login onDone={load} branding={null} platform />;
   if (!status.user.isHost) {
     return <Center title="Host Admins only">This console is for the people who run the platform. {status.user.businessSlug && <a href={`/b/${status.user.businessSlug}/admin`}>Go to your business admin</a>}</Center>;
@@ -23,21 +26,26 @@ export default function HostApp() {
   return (
     <div className="a-shell">
       <nav className="a-nav" aria-label="Host console" style={{ '--nav-bg': '#0B1220', '--nav-ink': '#E5E7EB' }}>
-        <div className="brand"><img src="/logo-white.svg" alt="Visitor Sign-In" /></div>
+        <div className="brand"><VsiLogo size={34} dark /></div>
         <div className="who" style={{ marginTop: -14, marginBottom: 8 }}>Host console</div>
         <NavLink end to="/host"><IconHome /> Businesses</NavLink>
         <NavLink to="/host/defaults"><IconCog /> Defaults for new businesses</NavLink>
         <NavLink to="/host/admins"><IconStaff /> Host Admins</NavLink>
+        <NavLink to="/host/backups"><IconList /> Backups</NavLink>
+        <NavLink to="/host/account"><IconSignIn /> My account</NavLink>
         <div className="spacer" />
         {status.user.businessSlug && <a href={`/b/${status.user.businessSlug}/admin`}>My business admin ↗</a>}
         <div className="who">Signed in as {status.user.name}</div>
         <button type="button" className="link" onClick={logout}>Sign out</button>
+        <BuildLine />
       </nav>
       <main className="a-main">
         <Routes>
           <Route index element={<Businesses />} />
           <Route path="defaults" element={<Defaults />} />
           <Route path="admins" element={<HostAdmins me={status.user} />} />
+          <Route path="backups" element={<Backups />} />
+          <Route path="account" element={<Account onChanged={load} />} />
           <Route path="*" element={<Navigate to="/host" replace />} />
         </Routes>
       </main>
@@ -46,7 +54,7 @@ export default function HostApp() {
 }
 
 function Center({ title, children }) {
-  return <div className="a-center"><div className="a-auth"><img src="/logo.svg" alt="Visitor Sign-In" /><h1>{title}</h1><p>{children}</p></div></div>;
+  return <div className="a-center"><div className="a-auth"><VsiLogo size={44} /><h1>{title}</h1><p>{children}</p></div></div>;
 }
 
 function CopyField({ label, value }) {
@@ -219,9 +227,14 @@ function ManageBusiness({ b, onClose, setFlash }) {
         <span>{b.status === 'active' ? 'Active: tablets and admins can sign in' : 'Paused: tablets and admins are blocked (data is kept)'}</span>
         <Toggle on={b.status === 'active'} label="Business active" onChange={(on) => save({ status: on ? 'active' : 'suspended' }, on ? `${b.name} resumed.` : `${b.name} paused.`)} />
       </div>
+      <div className="a-card" style={{ padding: 14, gap: 10 }}>
+        <strong>Backup</strong>
+        <p className="sub">Download this business’s settings, staff, visits, tablets and images as one file.</p>
+        <a className="a-btn" style={{ alignSelf: 'flex-start' }} href={`/api/host/backup/business/${b.id}`} download>Download business backup</a>
+      </div>
       <div className="a-card" style={{ padding: 14, gap: 10, borderColor: '#FCA5A5' }}>
         <strong style={{ color: 'var(--bad-ink)' }}>Delete business</strong>
-        <p className="sub">Deletes all its staff, tablets, visits, signatures, roll calls and settings. This can’t be undone. Type <strong>{b.slug}</strong> to confirm.</p>
+        <p className="sub">Deletes all its staff, tablets, visits, signatures, roll calls and settings. This can’t be undone, so download a backup first. Type <strong>{b.slug}</strong> to confirm.</p>
         <div className="a-row"><input className="a-input" style={{ maxWidth: 240 }} aria-label="Type the web address to confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           <button type="button" className="a-btn danger" disabled={confirm !== b.slug} onClick={remove}>Delete forever</button></div>
       </div>
@@ -277,6 +290,7 @@ function Defaults() {
 function HostAdmins({ me }) {
   const [rows, setRows] = useState([]);
   const [f, setF] = useState({ name: '', email: '', password: '' });
+  const [editing, setEditing] = useState(null);
   const [flash, setFlash] = useFlash();
   const load = useCallback(() => api('/api/host/admins').then(setRows).catch((e) => setFlash(e.message, 'bad')), [setFlash]);
   useEffect(() => { load(); }, [load]);
@@ -308,7 +322,12 @@ function HostAdmins({ me }) {
                 <tr key={u.id}>
                   <td><strong>{u.name}</strong>{u.id === me.id && <span className="muted"> (you)</span>}</td>
                   <td>{u.email}</td>
-                  <td>{u.business || <span className="muted">—</span>}</td>
+                  <td>
+                    {u.business && <div>{u.business}</div>}
+                    {u.links.map((l) => <div key={l.business_id}>{l.name}{l.contact && <span className="badge blue" style={{ marginLeft: 6 }}>Point of contact</span>}</div>)}
+                    {!u.business && !u.links.length && <span className="muted">—</span>}
+                    <button type="button" className="a-link" style={{ fontSize: 13, fontWeight: 600, marginTop: 4 }} onClick={() => setEditing(u)}>Change</button>
+                  </td>
                   <td>{u.last_login_at ? fmtDateTime(u.last_login_at) : <span className="muted">Never</span>}</td>
                   <td className="r">{u.id !== me.id && <button type="button" className="a-btn sm danger" onClick={() => remove(u)}>Remove</button>}</td>
                 </tr>
@@ -316,13 +335,18 @@ function HostAdmins({ me }) {
             </tbody>
           </table>
         </div>
-        <form onSubmit={add} className="a-row" style={{ alignItems: 'flex-end' }}>
+        <form onSubmit={add} className="a-form-row">
           <label className="a-field">Name<input className="a-input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
           <label className="a-field">Email<input className="a-input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></label>
           <label className="a-field">Temporary password<input className="a-input" type="password" autoComplete="new-password" minLength={10} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /></label>
           <button type="submit" className="a-btn primary">Add Host Admin</button>
         </form>
       </section>
+      {editing && (
+        <Modal title={`Also admin of: ${editing.name}`} onClose={() => setEditing(null)}>
+          <LinksEditor adminId={editing.id} links={editing.links} onSaved={(m) => { setEditing(null); setFlash(m, 'ok'); load(); }} onError={(m) => setFlash(m, 'bad')} />
+        </Modal>
+      )}
     </>
   );
 }

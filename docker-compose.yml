@@ -24,6 +24,7 @@ services:
       LANDING_PAGE: ${LANDING_PAGE:-on}      # on = product page at "/" (Admin login button at the top); off = "/" opens Admin
     volumes:
       - uploads:/data/uploads
+      - appdata:/data/vsi          # backups made in the Host console, restore staging, previous data after a restore
     ports:
       - "${APP_PORT:-8080}:8080"
     healthcheck:
@@ -48,6 +49,8 @@ services:
       timeout: 5s
       retries: 5
 
+  # Optional extra: a plain nightly pg_dump to BACKUP_PATH. The Host console (Backups) now does
+  # full one-file backups to this server, Google Drive, Nextcloud/WebDAV or S3, so you can remove this.
   backup:
     image: ghcr.io/${GH_OWNER:-kiwisin}/visitor-signin:${APP_VERSION:-latest}
     command: ["node", "server/backup.js"]
@@ -64,7 +67,9 @@ services:
       - uploads:/data/uploads:ro
       - ${BACKUP_PATH:-backups}:/backups
 
+# Portainer/Compose prefixes these with the stack name, e.g. "vsi_uploads".
 volumes:
   db:
   uploads:
+  appdata:
   backups:

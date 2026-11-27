@@ -565,6 +565,11 @@ export default async function adminRoutes(app) {
     // -------------------------------------------------------------- admin users
     a.get('/api/admin/users', async (request) => many('SELECT id, name, email, role, is_host, created_at, last_login_at FROM admin_users WHERE business_id = $1 ORDER BY name', [request.business.id]));
 
+    // Business managers / points of contact (set by the Host). Shown read-only to the business's admins.
+    a.get('/api/admin/managers', async (request) => many(
+      `SELECT u.id, u.name, u.email, l.contact, u.is_host FROM admin_business_links l JOIN admin_users u ON u.id = l.admin_id
+        WHERE l.business_id = $1 ORDER BY l.contact DESC, u.name`, [request.business.id]));
+
     a.post('/api/admin/users', async (request, reply) => {
       const { name, email, password } = request.body || {};
       if (!str(name) || !EMAIL_RE.test(email || '')) return bad(reply, 'Enter a name and a valid email.');

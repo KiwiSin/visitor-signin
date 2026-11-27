@@ -4,6 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY web ./web
+# Shown as "Build <commit> · <date>" at the bottom of the admin menu.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 RUN npm run build
 
 # ---- Runtime -------------------------------------------------------------------
@@ -22,7 +25,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY server ./server
 COPY migrations ./migrations
 COPY --from=build /app/web/dist ./web/dist
-RUN mkdir -p /data/uploads /backups && chown -R node:node /data /backups
+RUN mkdir -p /data/uploads /data/vsi /backups && chown -R node:node /data /backups
 USER node
 EXPOSE 8080
 CMD ["node", "server/index.js"]
