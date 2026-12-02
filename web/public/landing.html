@@ -13,17 +13,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/site/vsi-mark.svg">
 <style>
-@font-face{font-family:Rokkitt;font-weight:700;font-display:swap;src:url(/site/fonts/rokkitt-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:Rokkitt;font-weight:800;font-display:swap;src:url(/site/fonts/rokkitt-latin-800-normal.woff2) format('woff2')}
-@font-face{font-family:Roboto;font-weight:400;font-display:swap;src:url(/site/fonts/roboto-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:Roboto;font-weight:500;font-display:swap;src:url(/site/fonts/roboto-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:Roboto;font-weight:700;font-display:swap;src:url(/site/fonts/roboto-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:800;font-display:swap;src:url(/site/fonts/manrope-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(/site/fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(/site/fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(/site/fonts/inter-latin-700-normal.woff2) format('woff2')}
 :root{--teal:#0F766E;--teal-d:#0B5C55;--ink:#0E1B2C;--muted:#4A5868;--amber:#F5B700;--red:#B91C1C;--paper:#F6F7F4;--mist:#E1F2EF;--line:#E3E6E1}
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
 html{scroll-behavior:smooth}
-body{margin:0;font-family:Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;line-height:1.55}
-h1,h2,h3{font-family:Rokkitt,Georgia,serif;font-weight:800;letter-spacing:-.01em;word-spacing:-.1em;line-height:.98;margin:0}
+body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;line-height:1.55}
+h1,h2,h3{font-family:Manrope,system-ui,sans-serif;font-weight:800;letter-spacing:-.03em;line-height:1.04;margin:0}
 p{margin:0}
 a{color:var(--teal)}
 img{max-width:100%;height:auto;display:block}
@@ -52,7 +51,7 @@ img{max-width:100%;height:auto;display:block}
 header{position:sticky;top:0;z-index:10;background:rgba(14,27,44,.96);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)}
 nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;max-width:1200px;margin:0 auto;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
-.brand span{font-family:Rokkitt,Georgia,serif;font-weight:800;font-size:28px;line-height:1}
+.brand span{font-family:Manrope,system-ui,sans-serif;font-weight:800;font-size:28px;line-height:1}
 .links{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 .links a.nav{color:#C9D2DC;text-decoration:none;font-weight:500;font-size:15px}
 .links a.nav:hover{color:#fff}
@@ -73,11 +72,10 @@ section.block{padding:96px 0}
 .sec-head{display:flex;flex-direction:column;gap:14px;max-width:720px;margin-bottom:44px}
 .sec-head h2{font-size:clamp(36px,5vw,56px)}
 .sec-head p{font-size:18px;color:var(--muted)}
-.hl{background:linear-gradient(transparent 62%,var(--amber) 62%)}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:28px}
 .step{display:flex;flex-direction:column;gap:12px}
 .step .shot{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 26px rgba(14,27,44,.1);background:#fff}
-.step .n{font-family:Rokkitt,Georgia,serif;font-weight:800;font-size:26px;color:var(--teal);margin-right:8px}
+.step .n{font-family:Manrope,system-ui,sans-serif;font-weight:800;font-size:26px;color:var(--teal);margin-right:8px}
 .step h3{font-size:22px;display:flex;align-items:baseline}
 .step p{font-size:15.5px;color:var(--muted)}
 .split{display:flex;flex-wrap:wrap;gap:56px;align-items:center}
@@ -150,7 +148,7 @@ footer a{color:#C9D2DC;text-decoration:none}
     <div class="wrap">
       <div class="sec-head">
         <span class="eyebrow" style="align-self:flex-start;background:var(--mist);color:var(--teal-d)">Visitor sign-in</span>
-        <h2>Ditch the <span class="hl">sign-in book.</span></h2>
+        <h2>Ditch the sign-in book.</h2>
         <p>A friendly sign-in on the iPad at your front desk. About a minute for a visitor, and a proper record every time, not a scrawl in a book.</p>
       </div>
       <div class="steps">
@@ -281,7 +279,7 @@ footer a{color:#C9D2DC;text-decoration:none}
 
 <footer>
   <div class="wrap">
-    <span style="display:flex;align-items:center;gap:10px;color:#fff"><img src="/site/vsi-mark.svg" width="26" height="26" alt=""><strong style="font-family:Rokkitt,Georgia,serif;font-size:20px">VSI</strong><span style="color:#93A1B1">Visitor Sign-In</span></span>
+    <span style="display:flex;align-items:center;gap:10px;color:#fff"><img src="/site/vsi-mark.svg" width="26" height="26" alt=""><strong style="font-family:Manrope,system-ui,sans-serif;font-size:20px">VSI</strong><span style="color:#93A1B1">Visitor Sign-In</span></span>
     <span><a href="/admin">Admin login</a> · <a href="mailto:hello@vsi.nz">hello@vsi.nz</a> · © 2026 VSI</span>
   </div>
 </footer>
