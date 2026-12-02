@@ -394,15 +394,12 @@ function Email({ settings, save, setFlash }) {
     <>
       <section className="a-card">
         <h2>Who emails come from</h2>
-        {how?.mode === 'platform' && <p className="sub" style={{ margin: 0 }}>Alerts are sent for you{how.defaultFrom ? <> from <strong>{how.defaultFrom}</strong></> : ''}. Set the name people see, and where their replies go.</p>}
-        {how?.mode === 'own' && <p className="sub" style={{ margin: 0 }}>Alerts go through your own mail server ({how.host}).</p>}
         {how?.mode === 'off' && <div className="a-msg warn">Email isn’t switched on for this service yet, so host alerts won’t be sent. Contact your provider.</div>}
         <div className="a-grid-fields" style={{ '--cols': 3 }}>
-          <label className="a-field">Sender name <span className="hint">e.g. {settings.branding.companyName || 'Company'} Reception</span><input className="a-input" value={e.fromName} onChange={(x) => set({ fromName: x.target.value })} /></label>
-          <label className="a-field">Replies go to <span className="hint">Your reception inbox</span><input className="a-input" type="email" placeholder="reception@company.co.nz" value={e.replyTo} onChange={(x) => set({ replyTo: x.target.value })} /></label>
-          <label className="a-field">Send from <span className="hint">{how?.mode === 'platform' && how.defaultFrom ? `Leave empty: ${how.defaultFrom}` : 'Optional'}</span><input className="a-input" type="email" value={e.from} onChange={(x) => set({ from: x.target.value })} /></label>
+          <label className="a-field">Send from <span className="hint">{how?.defaultFrom ? `If empty: ${how.defaultFrom}` : 'Your company address'}</span><input className="a-input" type="email" placeholder="reception@company.co.nz" value={e.from} onChange={(x) => set({ from: x.target.value })} /></label>
+          <label className="a-field">Sender name <span className="hint">What people see</span><input className="a-input" placeholder={`${settings.branding.companyName || 'Company'} Reception`} value={e.fromName} onChange={(x) => set({ fromName: x.target.value })} /></label>
+          <label className="a-field">Replies go to <span className="hint">Optional</span><input className="a-input" type="email" placeholder="reception@company.co.nz" value={e.replyTo} onChange={(x) => set({ replyTo: x.target.value })} /></label>
         </div>
-        {how?.mode === 'platform' && e.from && <p className="hint" style={{ margin: 0 }}>Only use your own address if your IT has allowed it to be sent from this service; otherwise emails may land in junk. Leaving it empty is safest.</p>}
         <div className="a-row"><button type="button" className="a-btn primary" onClick={saveEmail}>Save</button></div>
         {how && how.mode !== 'off' && (
           <div className="a-form-row" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>

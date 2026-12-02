@@ -534,9 +534,10 @@ export default async function adminRoutes(app) {
     // How this business's email goes out, for the Email & alerts page (no server details).
     a.get('/api/admin/email/status', async (request) => {
       const [p, { email }] = await Promise.all([getPlatformEmail(), getSettings(request.business.id)]);
-      if (platformEmailOn(p)) return { mode: 'platform', defaultFrom: p.from };
-      if (email.method !== 'none' && email.host) return { mode: 'own', host: email.host };
-      return { mode: 'off' };
+      const defaultFrom = p.from || '';
+      if (platformEmailOn(p)) return { mode: 'platform', defaultFrom };
+      if (email.method !== 'none' && email.host) return { mode: 'own', defaultFrom };
+      return { mode: 'off', defaultFrom };
     });
 
     a.post('/api/admin/email/test', async (request, reply) => {
