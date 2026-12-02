@@ -4,7 +4,7 @@ import { businessUrl, hasStaffInOut } from '../business.js';
 import { many, one, query, tx } from '../db.js';
 import { sendMail } from '../mailer.js';
 import { makeLimiter, randomToken, sha256 } from '../security.js';
-import { getSettings } from '../settings.js';
+import { getSettings, mailSettingsFor } from '../settings.js';
 import { esc } from '../templates.js';
 import { publicBranding } from './kiosk.js';
 
@@ -75,7 +75,8 @@ async function makePhoneLink(business, staff, { send }) {
   const url = `${businessUrl(business, '/me')}?invite=${invite}`;
   if (!send) return { url, emailed: false };
   if (!staff.email) throw Object.assign(new Error(`${staff.name} has no email address.`), { statusCode: 400 });
-  const { email, branding } = await getSettings(business.id);
+  const { branding } = await getSettings(business.id);
+  const email = await mailSettingsFor(business.id);
   const first = esc(staff.name.split(' ')[0]);
   const accent = HEX_RE.test(branding.accent) ? branding.accent : '#0F766E';
   const accentText = HEX_RE.test(branding.colors?.accentText || '') ? branding.colors.accentText : '#FFFFFF';

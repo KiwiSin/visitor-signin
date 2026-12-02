@@ -2,8 +2,10 @@
 import { audit, requireHost, SESSION_COOKIE } from '../auth.js';
 import { businessUrl, createBusiness, freeSlug, PLANS, slugify, validSlug } from '../business.js';
 import { many, one, query, tx } from '../db.js';
-import { hashPassword, randomToken, sha256, verifyPassword } from '../security.js';
-import { getPlatformSettings, savePlatformSetting } from '../settings.js';
+import { encrypt, hashPassword, randomToken, sha256, verifyPassword } from '../security.js';
+import { getPlatformEmail, getPlatformSettings, savePlatformEmail, savePlatformSetting } from '../settings.js';
+import { sendMail } from '../mailer.js';
+import { testEmail } from '../templates.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -106,6 +108,43 @@ export default async function hostRoutes(app) {
       });
       await audit(request.user.id, 'host.business.delete', { id, slug: b.slug });
       return { ok: true };
+    });
+
+    // ---- Platform email: the one mail server every business sends through ----
+    const safeEmail = ({ passEnc, ...e }) => ({ ...e, hasPassword: !!passEnc });
+    h.get('/api/host/email', async () => safeEmail(await getPlatformEmail()));
+    h.put('/api/host/email', async (request, reply) => {
+      const b = request.body || {};
+      const current = await getPlatformEmail();
+      const method = ['none', 'relay', 'smtp'].includes(b.method) ? b.method : 'none';
+      const from = str(b.from, 160);
+      if (method !== 'none' && !str(b.host)) return bad(reply, 'Enter the mail server name or IP address.');
+      if (method !== 'none' && !EMAIL_RE.test(from)) return bad(reply, 'Enter the default "Send from" address, e.g. visitor@vsi.nz.');
+      if (from && !EMAIL_RE.test(from)) return bad(reply, '"Send from" isn’t a valid email address.');
+      const next = {
+        method,
+        host: str(b.host, 200),
+        port: Number(b.port) || (method === 'relay' ? 25 : 587),
+        security: ['none', 'starttls', 'tls'].includes(b.security) ? b.security : 'none',
+        allowSelfSigned: !!b.allowSelfSigned,
+        user: str(b.user, 160),
+        passEnc: b.clearPassword ? '' : (typeof b.password === 'string' && b.password !== '' ? encrypt(b.password) : current.passEnc),
+        from,
+        fromName: str(b.fromName, 80) || 'VSI',
+      };
+      await savePlatformEmail(next);
+      await audit(request.user.id, 'host.email', { method, host: next.host });
+      return safeEmail(next);
+    });
+    h.post('/api/host/email/test', async (request, reply) => {
+      const to = str(request.body?.to, 160);
+      if (!EMAIL_RE.test(to)) return bad(reply, 'Enter the address to send the test to.');
+      try {
+        await sendMail(await getPlatformEmail(), { to, ...testEmail({ appName: 'VSI', companyName: 'all businesses on this platform' }) });
+        return { ok: true };
+      } catch (err) {
+        return reply.code(422).send({ error: `Couldn’t send: ${err.message}` });
+      }
     });
 
     // ---- Defaults new businesses start with ----

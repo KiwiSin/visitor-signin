@@ -3,7 +3,7 @@ import path from 'node:path';
 import { config } from './config.js';
 import { many, one, query, tx } from './db.js';
 import { sendMail } from './mailer.js';
-import { getSettings } from './settings.js';
+import { getSettings, mailSettingsFor } from './settings.js';
 import { autoSignOutEmail } from './templates.js';
 
 const GIVE_UP_AFTER_MS = 24 * 60 * 60 * 1000;
@@ -28,7 +28,7 @@ export async function processNotifications(log) {
   for (const n of due) {
     try {
       if (!n.business_id) throw new Error('No business for this email.');
-      if (!emailSettings.has(n.business_id)) emailSettings.set(n.business_id, (await getSettings(n.business_id)).email);
+      if (!emailSettings.has(n.business_id)) emailSettings.set(n.business_id, await mailSettingsFor(n.business_id));
       await sendMail(emailSettings.get(n.business_id), { to: n.recipient, subject: n.subject, html: n.body_html, text: n.body_text });
       await query(`UPDATE notifications SET status='sent', sent_at=now(), attempts=attempts+1, last_error=NULL WHERE id=$1`, [n.id]);
       log.info({ id: n.id, business: n.business_id, kind: n.kind }, 'Email sent');

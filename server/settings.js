@@ -1,5 +1,5 @@
 import { config } from './config.js';
-import { many, query } from './db.js';
+import { many, one, query } from './db.js';
 
 export const DEFAULT_HS_TEXT = `Emergencies: on a continuous alarm, leave by the nearest exit and go to the assembly point. Do not leave until your name has been checked off.
 
@@ -150,4 +150,49 @@ export async function savePlatformSetting(key, value) {
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
     [key, JSON.stringify(value)],
   );
+}
+
+// ---- Platform email: one mail server for every business (Host console › Email).
+// Kept under "_email" so it never goes out with the other platform settings.
+export const PLATFORM_EMAIL_DEFAULTS = {
+  method: 'none',          // none | relay | smtp
+  host: '',
+  port: 25,
+  security: 'none',        // none | starttls | tls
+  allowSelfSigned: true,
+  user: '',
+  passEnc: '',
+  from: '',                // e.g. visitor@vsi.nz: used when a business leaves "Send from" empty
+  fromName: 'VSI',
+};
+
+export async function getPlatformEmail() {
+  const row = await one(`SELECT value FROM platform_settings WHERE key = '_email'`);
+  return { ...PLATFORM_EMAIL_DEFAULTS, ...(row?.value || {}) };
+}
+
+export async function savePlatformEmail(value) {
+  await query(
+    `INSERT INTO platform_settings (key, value, updated_at) VALUES ('_email', $1, now())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+    [JSON.stringify(value)],
+  );
+}
+
+export const platformEmailOn = (p) => p.method !== 'none' && !!p.host;
+
+/**
+ * The email settings to send with for a business. When the platform mail server is set up, it is used
+ * for everyone and the business only supplies Send from (optional), Sender name and Replies go to.
+ * Otherwise a business that set up its own server before keeps using it.
+ */
+export async function mailSettingsFor(businessId) {
+  const [{ email, branding }, platform] = await Promise.all([getSettings(businessId), getPlatformEmail()]);
+  if (!platformEmailOn(platform)) return email;
+  return {
+    ...platform,
+    from: email.from || platform.from,
+    fromName: email.fromName || branding.companyName || platform.fromName,
+    replyTo: email.replyTo || '',
+  };
 }

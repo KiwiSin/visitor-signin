@@ -30,9 +30,9 @@ export function fromAddress(email) {
 
 export async function sendMail(email, { to, subject, html, text }) {
   const transport = buildTransport(email);
-  if (!transport) throw new Error('Email is not set up (Admin › Settings › Email).');
+  if (!transport) throw new Error('Email isn’t set up yet. Your provider sets the mail server in the Host console › Email.');
   const from = fromAddress(email);
-  if (!from) throw new Error('Set a "Send from" address in Admin › Settings › Email.');
+  if (!from) throw new Error('No "Send from" address. Set one in Settings › Email & alerts, or a default in the Host console › Email.');
   const info = await transport.sendMail({
     from,
     to,

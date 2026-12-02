@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { api, fmtDate, fmtDateTime } from '../api.js';
-import { IconCog, IconHome, IconList, IconSignIn, IconStaff } from '../icons.jsx';
+import { IconCog, IconHome, IconList, IconMail, IconSignIn, IconStaff } from '../icons.jsx';
 import { BuildLine, Login, Modal, Toggle, useFlash, VSI_BRAND, VsiLogo } from '../admin/AdminApp.jsx';
 import Account, { LinksEditor } from './Account.jsx';
 import Backups from './Backups.jsx';
+import Email from './Email.jsx';
 import { applyTheme } from '../theme.js';
 
 /** /host — the Host Admin console: every business on this platform. */
@@ -31,6 +32,7 @@ export default function HostApp() {
         <NavLink end to="/host"><IconHome /> Businesses</NavLink>
         <NavLink to="/host/defaults"><IconCog /> Defaults for new businesses</NavLink>
         <NavLink to="/host/admins"><IconStaff /> Host Admins</NavLink>
+        <NavLink to="/host/email"><IconMail /> Email</NavLink>
         <NavLink to="/host/backups"><IconList /> Backups</NavLink>
         <NavLink to="/host/account"><IconSignIn /> My account</NavLink>
         <div className="spacer" />
@@ -44,6 +46,7 @@ export default function HostApp() {
           <Route index element={<Businesses />} />
           <Route path="defaults" element={<Defaults />} />
           <Route path="admins" element={<HostAdmins me={status.user} />} />
+          <Route path="email" element={<Email />} />
           <Route path="backups" element={<Backups />} />
           <Route path="account" element={<Account onChanged={load} />} />
           <Route path="*" element={<Navigate to="/host" replace />} />

@@ -10,7 +10,7 @@ import { csvObjects, toCsv } from '../csv.js';
 import { many, one, query, tx } from '../db.js';
 import { sendMail } from '../mailer.js';
 import { encrypt, hashPassword, pairingCode, sha256, verifyPassword } from '../security.js';
-import { DEFAULTS, getSettings, saveSetting } from '../settings.js';
+import { DEFAULTS, getPlatformEmail, getSettings, mailSettingsFor, platformEmailOn, saveSetting } from '../settings.js';
 import { formatDateTime, testEmail } from '../templates.js';
 import { businessUrl, hasStaffInOut } from '../business.js';
 import { onSite, signOut } from '../visits.js';
@@ -434,11 +434,15 @@ export default async function adminRoutes(app) {
           scrim: Math.min(0.8, Math.max(0, Number(b.scrim) || 0)),
         };
       } else if (section === 'email') {
-        const method = ['none', 'relay', 'smtp'].includes(b.method) ? b.method : 'none';
         const from = str(b.from, 160);
         const replyTo = str(b.replyTo, 160);
         if (from && !EMAIL_RE.test(from)) return bad(reply, '"Send from" isn’t a valid email address.');
         if (replyTo && !EMAIL_RE.test(replyTo)) return bad(reply, '"Replies go to" isn’t a valid email address.');
+        if (b.method === undefined) {
+          // The admin page only sets who emails come from; the mail server is the platform's (Host console › Email).
+          next = { ...current.email, from, fromName: str(b.fromName, 80), replyTo };
+        } else {
+        const method = ['none', 'relay', 'smtp'].includes(b.method) ? b.method : 'none';
         if (method !== 'none' && !str(b.host)) return bad(reply, 'Enter the mail server name or IP address.');
         next = {
           method,
@@ -452,6 +456,7 @@ export default async function adminRoutes(app) {
           fromName: str(b.fromName, 80),
           replyTo,
         };
+        }
       } else if (section === 'notify') {
         const receptionMailbox = str(b.receptionMailbox, 160);
         const flaggedTo = str(b.flaggedTo, 160);
@@ -526,10 +531,19 @@ export default async function adminRoutes(app) {
       return safeSettings(await getSettings(B));
     });
 
+    // How this business's email goes out, for the Email & alerts page (no server details).
+    a.get('/api/admin/email/status', async (request) => {
+      const [p, { email }] = await Promise.all([getPlatformEmail(), getSettings(request.business.id)]);
+      if (platformEmailOn(p)) return { mode: 'platform', defaultFrom: p.from };
+      if (email.method !== 'none' && email.host) return { mode: 'own', host: email.host };
+      return { mode: 'off' };
+    });
+
     a.post('/api/admin/email/test', async (request, reply) => {
       const to = str(request.body?.to, 160);
       if (!EMAIL_RE.test(to)) return bad(reply, 'Enter the address to send the test to.');
-      const { email, branding } = await getSettings(request.business.id);
+      const { branding } = await getSettings(request.business.id);
+      const email = await mailSettingsFor(request.business.id);
       try {
         await sendMail(email, { to, ...testEmail(branding) });
         return { ok: true };

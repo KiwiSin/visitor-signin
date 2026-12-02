@@ -362,23 +362,17 @@ function Hours({ settings, save }) {
 
 /* ------------------------------------------------------------------- Email */
 function Email({ settings, save, setFlash }) {
-  const [e, setE] = useState({ ...settings.email, password: '' });
+  const [e, setE] = useState({ from: settings.email.from || '', fromName: settings.email.fromName || '', replyTo: settings.email.replyTo || '' });
   const [n, setN] = useState(settings.notify);
   const [testTo, setTestTo] = useState(settings.notify.receptionMailbox || '');
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState([]);
+  const [how, setHow] = useState(null);
   const set = (patch) => setE((x) => ({ ...x, ...patch }));
   const loadLog = useCallback(() => api('/api/admin/notifications').then(setLog).catch(() => {}), []);
-  useEffect(() => { loadLog(); }, [loadLog]);
+  useEffect(() => { loadLog(); api('/api/admin/email/status').then(setHow).catch(() => {}); }, [loadLog]);
 
-  const method = (m) => set({
-    method: m,
-    port: m === 'relay' ? 25 : m === 'smtp' ? 587 : e.port,
-    security: m === 'relay' ? 'none' : m === 'smtp' ? 'starttls' : e.security,
-  });
-  const saveEmail = async () => {
-    if (await save('email', e, 'Email settings saved.')) set({ password: '' });
-  };
+  const saveEmail = () => save('email', e, 'Saved.');
   const test = async () => {
     setBusy(true);
     try {
@@ -399,47 +393,18 @@ function Email({ settings, save, setFlash }) {
   return (
     <>
       <section className="a-card">
-        <h2>How email is sent</h2>
-        <div className="a-tabs">
-          {[['relay', 'SMTP relay (no login)'], ['smtp', 'SMTP with login'], ['none', 'Off']].map(([k, label]) => (
-            <button key={k} type="button" className={e.method === k ? 'on' : ''} onClick={() => method(k)}>{label}</button>
-          ))}
+        <h2>Who emails come from</h2>
+        {how?.mode === 'platform' && <p className="sub" style={{ margin: 0 }}>Alerts are sent for you{how.defaultFrom ? <> from <strong>{how.defaultFrom}</strong></> : ''}. Set the name people see, and where their replies go.</p>}
+        {how?.mode === 'own' && <p className="sub" style={{ margin: 0 }}>Alerts go through your own mail server ({how.host}).</p>}
+        {how?.mode === 'off' && <div className="a-msg warn">Email isn’t switched on for this service yet, so host alerts won’t be sent. Contact your provider.</div>}
+        <div className="a-grid-fields" style={{ '--cols': 3 }}>
+          <label className="a-field">Sender name <span className="hint">e.g. {settings.branding.companyName || 'Company'} Reception</span><input className="a-input" value={e.fromName} onChange={(x) => set({ fromName: x.target.value })} /></label>
+          <label className="a-field">Replies go to <span className="hint">Your reception inbox</span><input className="a-input" type="email" placeholder="reception@company.co.nz" value={e.replyTo} onChange={(x) => set({ replyTo: x.target.value })} /></label>
+          <label className="a-field">Send from <span className="hint">{how?.mode === 'platform' && how.defaultFrom ? `Leave empty: ${how.defaultFrom}` : 'Optional'}</span><input className="a-input" type="email" value={e.from} onChange={(x) => set({ from: x.target.value })} /></label>
         </div>
-        {e.method === 'relay' && <p className="sub">Any mail server that accepts mail from this server without a login, such as your Exchange server or an existing port 25 relay. Ask IT to allow this server’s IP address to relay. Internal email keeps working when the internet is down.</p>}
-        {e.method === 'smtp' && <p className="sub">A provider that needs a username and password or API key: your web host, SendGrid, Mailgun, Amazon SES, Brevo and so on.</p>}
-        {e.method === 'none' && <p className="sub">No emails are sent. Visitors can still sign in.</p>}
-        {e.method !== 'none' && (
-          <>
-            <div className="a-grid2">
-              <label className="a-field">Mail server <span className="hint">Name or IP address</span><input className="a-input" placeholder="mail.company.local" value={e.host} onChange={(x) => set({ host: x.target.value })} /></label>
-              <div className="a-form-row" style={{ flexWrap: 'nowrap' }}>
-                <label className="a-field" style={{ width: 100, flex: 'none' }}>Port<input className="a-input" inputMode="numeric" value={e.port} onChange={(x) => set({ port: x.target.value.replace(/\D/g, '') })} /></label>
-                <label className="a-field" style={{ flex: 1 }}>Security
-                  <select className="a-select" value={e.security} onChange={(x) => set({ security: x.target.value })}>
-                    <option value="none">None (port 25 relay)</option>
-                    <option value="starttls">STARTTLS (usually port 587)</option>
-                    <option value="tls">TLS (usually port 465)</option>
-                  </select>
-                </label>
-              </div>
-            </div>
-            {e.method === 'smtp' && (
-              <div className="a-grid2">
-                <label className="a-field">Username<input className="a-input" autoComplete="off" value={e.user} onChange={(x) => set({ user: x.target.value })} /></label>
-                <label className="a-field">Password / API key <span className="hint">{e.hasPassword ? 'Saved. Leave empty to keep it.' : 'Stored encrypted'}</span>
-                  <input className="a-input" type="password" autoComplete="new-password" value={e.password} onChange={(x) => set({ password: x.target.value })} /></label>
-              </div>
-            )}
-            <div className="a-grid2">
-              <label className="a-field">Send from <span className="hint">e.g. reception@company.co.nz</span><input className="a-input" type="email" value={e.from} onChange={(x) => set({ from: x.target.value })} /></label>
-              <label className="a-field">Sender name<input className="a-input" value={e.fromName} onChange={(x) => set({ fromName: x.target.value })} /></label>
-              <label className="a-field">Replies go to <span className="hint">Optional</span><input className="a-input" type="email" value={e.replyTo} onChange={(x) => set({ replyTo: x.target.value })} /></label>
-            </div>
-            <div className="a-toggle-row"><span>Accept the mail server’s self-signed certificate (common for internal Exchange)</span><Toggle on={e.allowSelfSigned} label="Allow self-signed certificate" onChange={(v) => set({ allowSelfSigned: v })} /></div>
-          </>
-        )}
-        <div className="a-row"><button type="button" className="a-btn primary" onClick={saveEmail}>Save email settings</button></div>
-        {settings.email.method !== 'none' && (
+        {how?.mode === 'platform' && e.from && <p className="hint" style={{ margin: 0 }}>Only use your own address if your IT has allowed it to be sent from this service; otherwise emails may land in junk. Leaving it empty is safest.</p>}
+        <div className="a-row"><button type="button" className="a-btn primary" onClick={saveEmail}>Save</button></div>
+        {how && how.mode !== 'off' && (
           <div className="a-form-row" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
             <label className="a-field" style={{ flex: '1 1 240px' }}>Send a test email to<input className="a-input" type="email" value={testTo} onChange={(x) => setTestTo(x.target.value)} /></label>
             <button type="button" className="a-btn" disabled={busy} onClick={test}>{busy ? 'Sending…' : 'Send test'}</button>
