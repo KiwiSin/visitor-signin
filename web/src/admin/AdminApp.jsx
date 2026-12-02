@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+
+/** The business's plan: 'site' (visitors + staff in/out, phone app) or 'visitor' (reception sign-in only). */
+const PlanContext = createContext('site');
+export const useStaffInOut = () => useContext(PlanContext) === 'site';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { IconCog, IconHome, IconList, IconStaff, IconTablet, IconWarn } from '../icons.jsx';
@@ -58,6 +62,7 @@ export default function AdminApp() {
   }
 
   return (
+    <PlanContext.Provider value={status.business.plan || 'site'}>
     <Shell user={status.user} business={status.business} branding={branding} onLogout={load}>
       {status.business.status !== 'active' && <div className="a-msg warn">This business is paused: its tablets and admins can’t sign in. Resume it in the Host console.</div>}
       <Routes>
@@ -70,6 +75,7 @@ export default function AdminApp() {
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     </Shell>
+    </PlanContext.Provider>
   );
 }
 

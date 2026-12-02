@@ -12,7 +12,7 @@ import { sendMail } from '../mailer.js';
 import { encrypt, hashPassword, pairingCode, sha256, verifyPassword } from '../security.js';
 import { DEFAULTS, getSettings, saveSetting } from '../settings.js';
 import { formatDateTime, testEmail } from '../templates.js';
-import { businessUrl } from '../business.js';
+import { businessUrl, hasStaffInOut } from '../business.js';
 import { onSite, signOut } from '../visits.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -69,12 +69,12 @@ export default async function adminRoutes(app) {
         one(`SELECT count(*)::int AS n, count(*) FILTER (WHERE flagged)::int AS flagged FROM visits
               WHERE business_id = $1 AND signed_in_at >= (date_trunc('day', now() AT TIME ZONE $2) AT TIME ZONE $2)`, [B, tz]),
         many(`SELECT s.id, s.name, t.name AS team, s.presence_at FROM staff s LEFT JOIN teams t ON t.id = s.team_id
-               WHERE s.business_id = $1 AND s.active AND s.presence = 'in' ORDER BY s.name`, [B]),
+               WHERE s.business_id = $1 AND s.active AND s.presence = 'in' AND $2 ORDER BY s.name`, [B, hasStaffInOut(request.business)]),
         many(`SELECT id, recipient, subject, last_error, created_at FROM notifications WHERE business_id = $1 AND status = 'failed'
                AND created_at > now() - interval '3 days' ORDER BY id DESC LIMIT 10`, [B]),
         many(`SELECT id, name, last_seen_at, token_hash IS NOT NULL AS paired FROM kiosks WHERE business_id = $1 ORDER BY name`, [B]),
       ]);
-      return { onsite, today, staffIn: staffIn.length, staffInList: staffIn, failedEmails: failed, kiosks };
+      return { onsite, today, staffIn: staffIn.length, staffInList: staffIn, failedEmails: failed, kiosks, plan: request.business.plan };
     });
 
     // ------------------------------------------------------------------- visits
@@ -238,6 +238,9 @@ export default async function adminRoutes(app) {
       const s = await one('SELECT id FROM staff WHERE id=$1 AND business_id=$2 AND active', [id, B]);
       if (!s) return reply.code(404).send({ error: 'Staff member not found.' });
       if (b.showOnKiosk !== undefined) await query('UPDATE staff SET show_on_kiosk=$2, updated_at=now() WHERE id=$1', [id, bool(b.showOnKiosk)]);
+      if ((b.presence === 'in' || b.presence === 'out') && !hasStaffInOut(request.business)) {
+        return reply.code(403).send({ error: 'Staff sign-in isn’t part of this business’s plan.', code: 'plan' });
+      }
       if (b.presence === 'in' || b.presence === 'out') {
         await query('UPDATE staff SET presence=$2, presence_at=now() WHERE id=$1', [id, b.presence]);
         await query('INSERT INTO staff_presence (staff_id, state, changed_by, business_id) VALUES ($1, $2, $3, $4)', [id, b.presence, `Admin: ${request.user.name}`, B]);

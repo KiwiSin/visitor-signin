@@ -79,7 +79,7 @@ export default async function authRoutes(app) {
     return {
       needsSetup: false,
       user: userView(user),
-      business: business ? { slug: business.slug, name: business.name, status: business.status } : null,
+      business: business ? { slug: business.slug, name: business.name, status: business.status, plan: business.plan } : null,
       canManage: canManage(user, business),
       // The main address (no business in it): the sign-in page shows VSI, not a business's branding.
       platform: request.businessFrom === 'default',

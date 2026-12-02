@@ -242,7 +242,8 @@ export default function Kiosk() {
   if (screen === 'home') {
     body = (
       <Home branding={branding} online={online} outboxCount={outboxCount}
-        onSignIn={startSignIn} onSignOut={() => setScreen('signout')} onStaff={() => setScreen('staff')} />
+        onSignIn={startSignIn} onSignOut={() => setScreen('signout')} onStaff={() => setScreen('staff')}
+        onRollCall={() => setScreen('rollcall')} staffInOut={data.plan !== 'visitor'} />
     );
   } else if (screen === 'details') {
     body = (<>{header(stepBar('details'))}
@@ -312,7 +313,7 @@ function Pair({ onPaired }) {
 }
 
 /* ------------------------------------------------------------------ Home */
-function Home({ branding, onSignIn, onSignOut, onStaff, online, outboxCount }) {
+function Home({ branding, onSignIn, onSignOut, onStaff, onRollCall, staffInOut, online, outboxCount }) {
   const now = useClock();
   return (
     <>
@@ -333,7 +334,9 @@ function Home({ branding, onSignIn, onSignOut, onStaff, online, outboxCount }) {
           <button type="button" className="k-big secondary" onClick={onSignOut}><IconSignOut /> Sign Out</button>
         </div>
         <div className="k-small-row">
-          <button type="button" className="k-small" onClick={onStaff}><IconStaff /> Staff in / out</button>
+          {staffInOut
+            ? <button type="button" className="k-small" onClick={onStaff}><IconStaff /> Staff in / out</button>
+            : <button type="button" className="k-small" onClick={onRollCall}><IconWarn /> Emergency roll call</button>}
         </div>
       </div>
       {branding.assemblyPoint && (

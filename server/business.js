@@ -32,7 +32,11 @@ export async function freeSlug(name, client = null) {
   throw new Error('Could not find a free web address for that name.');
 }
 
-const COLS = 'id, slug, name, status, created_at';
+const COLS = 'id, slug, name, status, plan, created_at';
+
+export const PLANS = ['visitor', 'site'];
+/** Site plan: staff in/out, the staff phone app and roll call for staff. Visitor plan: reception sign-in only. */
+export const hasStaffInOut = (b) => (b?.plan ?? 'site') === 'site';
 
 export const businessById = (id) => one(`SELECT ${COLS} FROM businesses WHERE id = $1`, [id]);
 export const businessBySlug = (slug) => one(`SELECT ${COLS} FROM businesses WHERE slug = $1`, [String(slug || '').toLowerCase()]);
@@ -84,11 +88,11 @@ export function businessUrl(business, path = '') {
  * Create a business with everything it needs to start: a site, visit types, safety questions,
  * and settings copied from the platform defaults (H&S text).
  */
-export async function createBusiness({ name, slug }) {
+export async function createBusiness({ name, slug, plan = 'site' }) {
   const platform = await getPlatformSettings();
   return tx(async (c) => {
     const finalSlug = slug || (await freeSlug(name, c));
-    const b = (await c.query(`INSERT INTO businesses (slug, name) VALUES ($1, $2) RETURNING ${COLS}`, [finalSlug, name])).rows[0];
+    const b = (await c.query(`INSERT INTO businesses (slug, name, plan) VALUES ($1, $2, $3) RETURNING ${COLS}`, [finalSlug, name, PLANS.includes(plan) ? plan : 'site'])).rows[0];
     await c.query('INSERT INTO sites (business_id, name) VALUES ($1, $2)', [b.id, 'Main site']);
     const types = [
       ['visitor', 'Visitor / Meeting', 1, false, true, true],

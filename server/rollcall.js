@@ -48,7 +48,8 @@ export async function peopleOnSite(bid, client = { query }) {
   }));
   const staff = (await client.query(
     `SELECT s.id, s.name, s.mobile, t.name AS team FROM staff s LEFT JOIN teams t ON t.id = s.team_id
-      WHERE s.business_id = $1 AND s.active AND s.presence = 'in'`,
+      WHERE s.business_id = $1 AND s.active AND s.presence = 'in'
+        AND EXISTS (SELECT 1 FROM businesses b WHERE b.id = s.business_id AND b.plan = 'site')`,
     [bid],
   )).rows.map((r) => ({
     personKey: `staff:${r.id}`,

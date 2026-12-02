@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, fmtDateTime } from '../api.js';
-import { Toggle, useFlash } from './AdminApp.jsx';
+import { Toggle, useFlash, useStaffInOut } from './AdminApp.jsx';
 const PhoneSettings = lazy(() => import('./PhoneSettings.jsx')); // brings in the map library only when needed
 import { colorsOf, contrast, isDark, logoFor, PRESETS, readableOn } from '../theme.js';
 
@@ -21,6 +21,8 @@ export default function Settings({ onBrandingChange, user }) {
   const tab = location.pathname.split('/')[3] || 'branding';
   const [settings, setSettings] = useState(null);
   const [flash, setFlash] = useFlash();
+  const staffInOut = useStaffInOut();
+  const tabs = TABS.filter(([k]) => staffInOut || k !== 'phone');
 
   const load = useCallback(() => api('/api/admin/settings').then(setSettings).catch((e) => setFlash(e.message, 'bad')), [setFlash]);
   useEffect(() => { load(); }, [load]);
@@ -42,7 +44,7 @@ export default function Settings({ onBrandingChange, user }) {
     <>
       <div className="a-head"><div><h1>Settings</h1></div></div>
       <div className="a-tabs" role="tablist">
-        {TABS.map(([k, label]) => (
+        {tabs.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => navigate(`/admin/settings/${k}`)}>{label}</button>
         ))}
       </div>
@@ -51,7 +53,7 @@ export default function Settings({ onBrandingChange, user }) {
         <>
           {tab === 'branding' && <Branding settings={settings} save={save} setFlash={setFlash} />}
           {tab === 'hours' && <Hours settings={settings} save={save} />}
-          {tab === 'phone' && <Suspense fallback={<p>Loading…</p>}><PhoneSettings settings={settings} save={save} setFlash={setFlash} /></Suspense>}
+          {tab === 'phone' && staffInOut && <Suspense fallback={<p>Loading…</p>}><PhoneSettings settings={settings} save={save} setFlash={setFlash} /></Suspense>}
           {tab === 'email' && <Email settings={settings} save={save} setFlash={setFlash} />}
           {tab === 'safety' && <Safety settings={settings} save={save} setFlash={setFlash} />}
           {tab === 'types' && <Types setFlash={setFlash} />}

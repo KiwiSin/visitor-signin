@@ -64,7 +64,7 @@ export default function Dashboard() {
             <div className="a-tile"><span className="k">Visitors on site now</span><span className="v">{d.onsite.length}</span>
               <span className="s">{(() => { const c = d.onsite.filter((v) => v.type_key === 'contractor').length; return `${c} contractor${c === 1 ? '' : 's'}`; })()}</span></div>
             <div className="a-tile"><span className="k">Sign-ins today</span><span className="v">{d.today.n}</span><span className="s">since midnight</span></div>
-            <div className="a-tile"><span className="k">Staff in</span><span className="v">{d.staffIn}</span><span className="s">signed in on the tablet or here</span></div>
+            {d.plan !== 'visitor' && <div className="a-tile"><span className="k">Staff in</span><span className="v">{d.staffIn}</span><span className="s">signed in on the tablet or here</span></div>}
             <div className="a-tile"><span className="k">Safety flags today</span><span className="v" style={{ color: d.today.flagged ? '#B45309' : undefined }}>{d.today.flagged}</span>
               <span className="s">answers that need a check</span></div>
           </div>
@@ -91,7 +91,7 @@ export default function Dashboard() {
             </div>
           </section>
 
-          <StaffOnSite d={d} reload={load} setFlash={setFlash} />
+          {d.plan !== 'visitor' && <StaffOnSite d={d} reload={load} setFlash={setFlash} />}
 
           <section className="a-card">
             <h2>Tablets</h2>

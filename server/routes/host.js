@@ -1,6 +1,6 @@
 // Host Admin console: the businesses on this platform.
 import { audit, requireHost, SESSION_COOKIE } from '../auth.js';
-import { businessUrl, createBusiness, freeSlug, slugify, validSlug } from '../business.js';
+import { businessUrl, createBusiness, freeSlug, PLANS, slugify, validSlug } from '../business.js';
 import { many, one, query, tx } from '../db.js';
 import { hashPassword, randomToken, sha256, verifyPassword } from '../security.js';
 import { getPlatformSettings, savePlatformSetting } from '../settings.js';
@@ -23,7 +23,7 @@ export default async function hostRoutes(app) {
 
     h.get('/api/host/businesses', async () => {
       const rows = await many(
-        `SELECT b.id, b.slug, b.name, b.status, b.created_at, b.setup_expires,
+        `SELECT b.id, b.slug, b.name, b.status, b.plan, b.created_at, b.setup_expires,
                 (b.setup_token_hash IS NOT NULL AND b.setup_expires > now()) AS setup_pending,
                 (SELECT count(*)::int FROM admin_users u WHERE u.business_id = b.id) AS admins,
                 (SELECT count(*)::int FROM staff s WHERE s.business_id = b.id AND s.active) AS staff,
@@ -50,9 +50,10 @@ export default async function hostRoutes(app) {
         if (!validSlug(slug)) return bad(reply, 'Use only letters, numbers and dashes for the web address.');
         if (await one('SELECT 1 FROM businesses WHERE slug = $1', [slug])) return bad(reply, `The web address "${slug}" is already taken.`);
       }
-      const business = await createBusiness({ name, slug: slug || null });
+      const plan = PLANS.includes(request.body?.plan) ? request.body.plan : 'visitor';
+      const business = await createBusiness({ name, slug: slug || null, plan });
       const setupUrl = await newSetupLink(business);
-      await audit(request.user.id, 'host.business.create', { id: business.id, slug: business.slug });
+      await audit(request.user.id, 'host.business.create', { id: business.id, slug: business.slug, plan });
       return { business, setupUrl, adminUrl: businessUrl(business, '/admin') };
     });
 
@@ -76,9 +77,19 @@ export default async function hostRoutes(app) {
         if (!validSlug(slug)) return bad(reply, 'Use only letters, numbers and dashes for the web address.');
         if (await one('SELECT 1 FROM businesses WHERE slug = $1 AND id <> $2', [slug, id])) return bad(reply, `The web address "${slug}" is already taken.`);
       }
-      await query('UPDATE businesses SET name = $2, slug = $3, status = $4 WHERE id = $1', [id, name, slug, status]);
-      await audit(request.user.id, 'host.business.update', { id, name, slug, status });
-      return one('SELECT id, slug, name, status FROM businesses WHERE id = $1', [id]);
+      const plan = PLANS.includes(request.body?.plan) ? request.body.plan : b.plan;
+      await tx(async (c) => {
+        await c.query('UPDATE businesses SET name = $2, slug = $3, status = $4, plan = $5 WHERE id = $1', [id, name, slug, status, plan]);
+        if (plan === 'visitor' && b.plan !== 'visitor') {
+          // Moving down to Visitor: nobody is left showing as "in", so roll calls and the dashboard are right.
+          // Phone links are kept (they just stop working) so moving back to Site needs no new links.
+          await c.query(`INSERT INTO staff_presence (staff_id, state, changed_by, business_id)
+                         SELECT id, 'out', 'Plan changed to Visitor', business_id FROM staff WHERE business_id = $1 AND presence = 'in'`, [id]);
+          await c.query(`UPDATE staff SET presence = 'out', presence_at = now() WHERE business_id = $1 AND presence = 'in'`, [id]);
+        }
+      });
+      await audit(request.user.id, 'host.business.update', { id, name, slug, status, plan });
+      return one('SELECT id, slug, name, status, plan FROM businesses WHERE id = $1', [id]);
     });
 
     h.delete('/api/host/businesses/:id', async (request, reply) => {

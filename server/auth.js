@@ -75,13 +75,13 @@ export async function requireKiosk(request, reply) {
   const kiosk = await one(
     `UPDATE kiosks k SET last_seen_at = now() FROM businesses b
       WHERE k.token_hash = $1 AND b.id = k.business_id
-     RETURNING k.id, k.site_id, k.name, k.default_type, k.business_id, b.status AS business_status, b.slug AS business_slug`,
+     RETURNING k.id, k.site_id, k.name, k.default_type, k.business_id, b.status AS business_status, b.slug AS business_slug, b.plan AS business_plan`,
     [sha256(String(token))],
   );
   if (!kiosk) return reply.code(401).send({ error: 'This tablet is no longer paired.', code: 'unpaired' });
   if (kiosk.business_status !== 'active') return reply.code(403).send({ error: 'Sign-in is paused for this business.', code: 'suspended' });
   request.kiosk = kiosk;
-  request.business = { id: kiosk.business_id, slug: kiosk.business_slug };
+  request.business = { id: kiosk.business_id, slug: kiosk.business_slug, plan: kiosk.business_plan };
 }
 
 export async function audit(userId, action, detail, businessId = null) {

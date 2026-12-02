@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, fmtDateTime, fmtTime } from '../api.js';
-import { Modal, Toggle, useFlash } from './AdminApp.jsx';
+import { Modal, Toggle, useFlash, useStaffInOut } from './AdminApp.jsx';
 
 const blank = { name: '', email: '', mobile: '', teamId: '', groupIds: [], showOnKiosk: true };
 
 export default function Staff() {
+  const staffInOut = useStaffInOut();
   const [staff, setStaff] = useState(null);
   const [teams, setTeams] = useState([]);
   const [team, setTeam] = useState('all');
@@ -150,9 +151,9 @@ export default function Staff() {
             <button type="button" className={`a-btn ${team === 'all' ? 'primary' : ''}`} style={{ justifyContent: 'space-between', border: 'none' }} onClick={() => setTeam('all')}>
               <span>All staff</span><span>{staff?.length ?? ''}</span>
             </button>
-            <button type="button" className={`a-btn ${team === 'in' ? 'primary' : ''}`} style={{ justifyContent: 'space-between', border: 'none' }} onClick={() => setTeam('in')}>
+            {staffInOut && <button type="button" className={`a-btn ${team === 'in' ? 'primary' : ''}`} style={{ justifyContent: 'space-between', border: 'none' }} onClick={() => setTeam('in')}>
               <span>Signed in now</span><span>{staff ? staff.filter((s) => s.presence === 'in').length : ''}</span>
-            </button>
+            </button>}
             {teams.map((t) => (
               <div key={t.id} className="a-row" style={{ gap: 4, flexWrap: 'nowrap' }}>
                 <button type="button" className={`a-btn ${String(team) === String(t.id) ? 'primary' : ''}`} style={{ flex: 1, justifyContent: 'space-between', border: 'none' }} onClick={() => setTeam(t.id)}>
@@ -177,13 +178,13 @@ export default function Staff() {
               </div>
             ))}
           </div>
-          <p className="sub">People can be in several groups. <strong>Fire warden</strong> gives the Emergency roll call button in their phone app.</p>
+          <p className="sub">People can be in several groups.{staffInOut && <> <strong>Fire warden</strong> gives the Emergency roll call button in their phone app.</>}</p>
         </section>
         <section className="a-card main">
           <input className="a-input" type="search" aria-label="Search staff" placeholder="Search name, email or team…" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 360 }} />
           <div className="a-table-wrap">
             <table className="a-table">
-              <thead><tr><th>Name</th><th>Team</th><th>Groups</th><th>Status</th><th>Show on tablet</th><th className="r"><span className="sr-only">Edit</span></th></tr></thead>
+              <thead><tr><th>Name</th><th>Team</th><th>Groups</th>{staffInOut && <th>Status</th>}<th>Show on tablet</th><th className="r"><span className="sr-only">Edit</span></th></tr></thead>
               <tbody>
                 {list.map((s) => (
                   <tr key={s.id}>
@@ -191,15 +192,15 @@ export default function Staff() {
                     <td>{s.team || <span className="muted">—</span>}</td>
                     <td>
                       <div className="a-chips">{s.group_ids.map((id) => groupById[id] && <span key={id} className="a-chip" style={{ background: groupById[id].color }}>{groupById[id].name}</span>)}</div>
-                      <div className="muted" style={{ marginTop: s.group_ids.length ? 4 : 0 }}>{s.phone_linked ? `Phone ✓ ${s.phone_device || ''}` : s.phone_invited ? 'Phone link sent' : ''}</div>
+                      {staffInOut && <div className="muted" style={{ marginTop: s.group_ids.length ? 4 : 0 }}>{s.phone_linked ? `Phone ✓ ${s.phone_device || ''}` : s.phone_invited ? 'Phone link sent' : ''}</div>}
                     </td>
-                    <td>
+                    {staffInOut && <td>
                       <div className="a-row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                         {s.presence === 'in' ? <span className="badge ok">In</span> : <span className="badge">Out</span>}
                         <button type="button" className="a-btn sm" onClick={() => setPresence(s, s.presence === 'in' ? 'out' : 'in')}>{s.presence === 'in' ? 'Sign out' : 'Sign in'}</button>
                       </div>
                       {s.presence === 'in' && s.presence_at && <div className="muted">since {fmtTime(s.presence_at)}</div>}
-                    </td>
+                    </td>}
                     <td><Toggle on={s.show_on_kiosk} label={`Show ${s.name} on tablet`} onChange={(on) => setKiosk(s, on)} /></td>
                     <td className="r"><button type="button" className="a-btn sm" onClick={() => setEdit({ id: s.id, name: s.name, email: s.email || '', mobile: s.mobile || '', teamId: s.team_id || '', groupIds: s.group_ids, showOnKiosk: s.show_on_kiosk })}>Edit</button></td>
                   </tr>
@@ -239,10 +240,10 @@ export default function Staff() {
                 })}
                 <button type="button" className="a-gchip new" onClick={() => setGroupEdit({ name: '', color: '#1D4ED8', forEdit: true })}>+ New group</button>
               </div>
-              {groups.some((g) => g.key === 'fire_warden' && edit.groupIds.includes(g.id)) && <span className="hint">Fire warden: sees the Emergency roll call button in their phone app.</span>}
+              {staffInOut && groups.some((g) => g.key === 'fire_warden' && edit.groupIds.includes(g.id)) && <span className="hint">Fire warden: sees the Emergency roll call button in their phone app.</span>}
             </div>
             <div className="a-toggle-row"><span>Show on the tablet as someone visitors can choose</span><Toggle on={edit.showOnKiosk} label="Show on tablet" onChange={(on) => setEdit({ ...edit, showOnKiosk: on })} /></div>
-            {edit.id && <PhoneSignIn staff={staff.find((x) => x.id === edit.id)} email={edit.email} onChange={load} />}
+            {staffInOut && edit.id && <PhoneSignIn staff={staff.find((x) => x.id === edit.id)} email={edit.email} onChange={load} />}
             {edit.error && <div className="a-msg bad">{edit.error}</div>}
             <div className="a-row" style={{ justifyContent: 'space-between' }}>
               {edit.id ? <button type="button" className="a-btn danger" onClick={() => remove(edit)}>Remove</button> : <span />}
@@ -260,7 +261,7 @@ export default function Staff() {
                 <button key={c} type="button" className={`a-swatch ${groupEdit.color === c ? 'on' : ''}`} style={{ background: c }} aria-label={c} aria-pressed={groupEdit.color === c} onClick={() => setGroupEdit({ ...groupEdit, color: c })} />
               ))}</div>
             </div>
-            {groupEdit.key === 'fire_warden' && <p className="sub">Built-in: people in this group can run the emergency roll call from their phone app. It can be renamed but not deleted.</p>}
+            {groupEdit.key === 'fire_warden' && <p className="sub">Built-in{staffInOut ? ': people in this group can run the emergency roll call from their phone app' : ''}. It can be renamed but not deleted.</p>}
             {groupEdit.error && <div className="a-msg bad">{groupEdit.error}</div>}
             <div className="a-row" style={{ justifyContent: 'space-between' }}>
               {groupEdit.id && groupEdit.key !== 'fire_warden' ? <button type="button" className="a-btn danger" onClick={() => removeGroup(groupEdit)}>Delete group</button> : <span />}

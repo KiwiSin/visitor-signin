@@ -31,7 +31,7 @@ const list0 = await host('/api/host/businesses');
 ok(list0.length === 1, 'one business to start with');
 const sug = await host('/api/host/slug?name=' + encodeURIComponent('Beta & Co (Wellington)'));
 ok(sug.slug === 'beta-and-co-wellington', `web address suggested from the name: ${sug.slug}`);
-const created = await host('/api/host/businesses', { method: 'POST', body: { name: 'Beta Co' } });
+const created = await host('/api/host/businesses', { method: 'POST', body: { name: 'Beta Co', plan: 'site' } });
 ok(created.business.slug === 'beta-co' && created.setupUrl.includes('/b/beta-co/setup?token='), `business created with setup link ${created.setupUrl.replace(/token=.*/, 'token=…')}`);
 await host('/api/host/businesses', { method: 'POST', body: { name: 'Beta Co', slug: 'beta-co' }, expect: 400 });
 ok(true, 'duplicate web address refused');

@@ -95,7 +95,7 @@ function Businesses() {
   const create = async (e) => {
     e.preventDefault();
     try {
-      const r = await api('/api/host/businesses', { method: 'POST', body: { name: creating.name, slug: creating.slug } });
+      const r = await api('/api/host/businesses', { method: 'POST', body: { name: creating.name, slug: creating.slug, plan: creating.site ? 'site' : 'visitor' } });
       setCreating(null);
       setCreated(r);
       load();
@@ -108,17 +108,18 @@ function Businesses() {
     <>
       <div className="a-head">
         <div><h1>Businesses</h1><p>Each business has its own admin, tablets, staff, branding, Health &amp; Safety rules and records.</p></div>
-        <div className="a-actions"><button type="button" className="a-btn primary" onClick={() => setCreating({ name: '', slug: '' })}>+ New business</button></div>
+        <div className="a-actions"><button type="button" className="a-btn primary" onClick={() => setCreating({ name: '', slug: '', site: false })}>+ New business</button></div>
       </div>
       {flash}
       <section className="a-card">
         <div className="a-table-wrap">
           <table className="a-table">
-            <thead><tr><th>Business</th><th>Status</th><th>Admins</th><th>Staff</th><th>Tablets</th><th>Visits (30 days)</th><th>Last visit</th><th className="r"><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th>Business</th><th>Plan</th><th>Status</th><th>Admins</th><th>Staff</th><th>Tablets</th><th>Visits (30 days)</th><th>Last visit</th><th className="r"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {(rows || []).map((b) => (
                 <tr key={b.id}>
                   <td><strong>{b.name}</strong><div className="muted">/b/{b.slug}</div></td>
+                  <td>{b.plan === 'site' ? <span className="badge blue">Site</span> : <span className="badge">Visitor</span>}</td>
                   <td>
                     {b.status === 'active' ? <span className="badge ok">Active</span> : <span className="badge warn">Paused</span>}
                     {b.setup_pending && <div style={{ marginTop: 4 }}><span className="badge blue">Setup link sent</span></div>}
@@ -150,6 +151,10 @@ function Businesses() {
                 <input className="a-input" value={creating.slug} onChange={(e) => setCreating({ ...creating, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''), slugTouched: true })} />
               </span>
             </label>
+            <div className="a-toggle-row">
+              <div><strong>Site plan</strong><div className="sub" style={{ margin: '2px 0 0' }}>Adds staff in/out on the iPad and phones, the staff phone app, and staff in the roll call. Off: Visitor plan (reception sign-in, H&amp;S, alerts and visitor roll call).</div></div>
+              <Toggle on={creating.site} label="Site plan" onChange={(on) => setCreating({ ...creating, site: on })} />
+            </div>
             <p className="sub">The business starts with your default Health &amp; Safety text and safety questions, which they can change.</p>
             {creating.error && <div className="a-msg bad">{creating.error}</div>}
             <div className="a-row" style={{ justifyContent: 'flex-end' }}><button type="button" className="a-btn" onClick={() => setCreating(null)}>Cancel</button><button type="submit" className="a-btn primary">Create business</button></div>
@@ -209,6 +214,10 @@ function ManageBusiness({ b, onClose, setFlash }) {
       <div className="a-grid2" style={{ fontSize: 14, gap: 8 }}>
         <div><div className="muted" style={{ color: 'var(--muted)' }}>Created</div>{fmtDateTime(b.created_at)}</div>
         <div><div className="muted" style={{ color: 'var(--muted)' }}>Activity</div>{b.visits_30d} visits in 30 days · {b.tablets} tablets</div>
+      </div>
+      <div className="a-toggle-row">
+        <div><strong>Site plan</strong> {b.plan === 'site' ? <span className="badge blue">On</span> : <span className="badge">Off: on the Visitor plan</span>}<div className="sub" style={{ margin: '2px 0 0' }}>Adds staff in/out on the iPad and phones, the staff phone app, and staff in the roll call. Off: Visitor plan (reception sign-in, H&amp;S, alerts and visitor roll call).</div></div>
+        <Toggle on={b.plan === 'site'} label="Site plan" onChange={(on) => (on || window.confirm(`Move ${b.name} to the Visitor plan?\n\nStaff in/out and the staff phone app stop working, and anyone signed in as staff is signed out. Phone links are kept, so moving back to Site turns them on again.`)) && save({ plan: on ? 'site' : 'visitor' }, on ? `${b.name} is on the Site plan.` : `${b.name} is on the Visitor plan.`)} />
       </div>
       <CopyField label="Admin address" value={b.adminUrl} />
       <CopyField label="Kiosk address (for their iPads)" value={b.kioskUrl} />

@@ -1,4 +1,5 @@
 import { requireKiosk } from '../auth.js';
+import { hasStaffInOut } from '../business.js';
 import { many, one, query } from '../db.js';
 import { makeLimiter, randomToken, sha256 } from '../security.js';
 import { getSettings } from '../settings.js';
@@ -55,6 +56,7 @@ export default async function kioskRoutes(app) {
         types,
         questions,
         staff,
+        plan: request.business.plan,
         serverTime: new Date().toISOString(),
       };
     });
@@ -113,13 +115,14 @@ export default async function kioskRoutes(app) {
       return { ok: true };
     });
 
-    k.get('/api/kiosk/staff', async (request) => many(
+    k.get('/api/kiosk/staff', async (request, reply) => (!hasStaffInOut(request.business) ? reply.code(403).send({ error: 'Staff sign-in isn’t part of this business’s plan.', code: 'plan' }) : many(
       `SELECT s.id, s.name, t.name AS team, s.presence, s.presence_at FROM staff s LEFT JOIN teams t ON t.id = s.team_id
         WHERE s.business_id = $1 AND s.active ORDER BY s.name`,
       [request.kiosk.business_id],
-    ));
+    )));
 
     k.post('/api/kiosk/staff/:id/presence', async (request, reply) => {
+      if (!hasStaffInOut(request.business)) return reply.code(403).send({ error: 'Staff sign-in isn’t part of this business’s plan.', code: 'plan' });
       const state = request.body?.state === 'in' ? 'in' : 'out';
       const s = await one('UPDATE staff SET presence = $2, presence_at = now() WHERE id = $1 AND business_id = $3 AND active RETURNING id, presence, presence_at', [Number(request.params.id), state, request.kiosk.business_id]);
       if (!s) return reply.code(404).send({ error: 'Staff member not found.' });

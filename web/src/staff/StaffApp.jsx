@@ -96,6 +96,9 @@ export default function StaffApp() {
         setKey(null);
         setToken(null);
         setFatal({ title: 'This phone isn’t set up any more', body: 'Your admin may have removed it, or set up a different phone for you. Ask them to send you a new link.' });
+      } else if (err instanceof ApiError && err.code === 'plan') {
+        // Kept on the phone: if the company turns staff sign-in back on, the app just works again.
+        setFatal({ title: 'Phone sign-in is off', body: err.message });
       } else setError(err.message);
     }
   }, [token]);

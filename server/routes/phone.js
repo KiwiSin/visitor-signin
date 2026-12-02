@@ -1,6 +1,6 @@
 // Staff groups and personal phone sign-in.
 import { audit, requireAdmin } from '../auth.js';
-import { businessUrl } from '../business.js';
+import { businessUrl, hasStaffInOut } from '../business.js';
 import { many, one, query, tx } from '../db.js';
 import { sendMail } from '../mailer.js';
 import { makeLimiter, randomToken, sha256 } from '../security.js';
@@ -38,7 +38,7 @@ export async function staffFromToken(request) {
   if (!token) return null;
   return one(
     `UPDATE staff s SET phone_last_used_at = now() FROM businesses b
-      WHERE s.phone_key_hash = $1 AND s.active AND b.id = s.business_id AND b.status = 'active'
+      WHERE s.phone_key_hash = $1 AND s.active AND b.id = s.business_id AND b.status = 'active' AND b.plan = 'site'
      RETURNING s.id, s.name, s.email, s.business_id, s.presence, s.presence_at, b.slug AS business_slug, b.name AS business_name`,
     [sha256(String(token))],
   );
@@ -157,6 +157,7 @@ export default async function phoneRoutes(app) {
     });
 
     a.post('/api/admin/staff/:id/phone-link', async (request, reply) => {
+      if (!hasStaffInOut(request.business)) return reply.code(403).send({ error: 'Staff sign-in isn’t part of this business’s plan.', code: 'plan' });
       const s = await one('SELECT id, name, email FROM staff WHERE id = $1 AND business_id = $2 AND active', [Number(request.params.id), request.business.id]);
       if (!s) return reply.code(404).send({ error: 'Staff member not found.' });
       try {
@@ -168,7 +169,8 @@ export default async function phoneRoutes(app) {
       }
     });
 
-    a.post('/api/admin/staff/phone-links', async (request) => {
+    a.post('/api/admin/staff/phone-links', async (request, reply) => {
+      if (!hasStaffInOut(request.business)) return reply.code(403).send({ error: 'Staff sign-in isn’t part of this business’s plan.', code: 'plan' });
       const B = request.business.id;
       const staff = await many(
         `SELECT id, name, email FROM staff WHERE business_id = $1 AND active AND email IS NOT NULL AND email <> ''
@@ -206,7 +208,7 @@ export default async function phoneRoutes(app) {
       `UPDATE staff s SET phone_key_hash = $2, phone_invite_hash = NULL, phone_invite_expires = NULL, phone_linked_at = now(),
               phone_device = $3, phone_last_used_at = now()
          FROM businesses b
-        WHERE s.phone_invite_hash = $1 AND s.phone_invite_expires > now() AND s.active AND b.id = s.business_id AND b.status = 'active'
+        WHERE s.phone_invite_hash = $1 AND s.phone_invite_expires > now() AND s.active AND b.id = s.business_id AND b.status = 'active' AND b.plan = 'site'
        RETURNING s.id, s.name, s.business_id, b.slug AS business_slug`,
       [sha256(invite), sha256(token), deviceName(request.headers['user-agent'])],
     );
@@ -223,6 +225,12 @@ export default async function phoneRoutes(app) {
   app.register(async (m) => {
     m.addHook('preHandler', async (request, reply) => {
       const s = await staffFromToken(request);
+      if (!s && request.headers['x-staff-token'] && (await one(
+        `SELECT 1 FROM staff s JOIN businesses b ON b.id = s.business_id WHERE s.phone_key_hash = $1 AND b.plan = 'visitor'`,
+        [sha256(String(request.headers['x-staff-token']))],
+      ))) {
+        return reply.code(403).send({ error: 'Staff sign-in from your phone isn’t turned on for your company. Sign in at reception instead.', code: 'plan' });
+      }
       if (!s) return reply.code(401).send({ error: 'This phone is no longer set up for sign-in. Ask your admin for a new link.', code: 'no-access' });
       request.staff = s;
     });
