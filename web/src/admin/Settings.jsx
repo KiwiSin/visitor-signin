@@ -362,28 +362,11 @@ function Hours({ settings, save }) {
 
 /* ------------------------------------------------------------------- Email */
 function Email({ settings, save, setFlash }) {
-  const [e, setE] = useState({ from: settings.email.from || '', fromName: settings.email.fromName || '', replyTo: settings.email.replyTo || '' });
   const [n, setN] = useState(settings.notify);
-  const [testTo, setTestTo] = useState(settings.notify.receptionMailbox || '');
-  const [busy, setBusy] = useState(false);
   const [log, setLog] = useState([]);
   const [how, setHow] = useState(null);
-  const set = (patch) => setE((x) => ({ ...x, ...patch }));
   const loadLog = useCallback(() => api('/api/admin/notifications').then(setLog).catch(() => {}), []);
   useEffect(() => { loadLog(); api('/api/admin/email/status').then(setHow).catch(() => {}); }, [loadLog]);
-
-  const saveEmail = () => save('email', e, 'Saved.');
-  const test = async () => {
-    setBusy(true);
-    try {
-      await api('/api/admin/email/test', { method: 'POST', body: { to: testTo } });
-      setFlash(`Test email sent to ${testTo}. Check the inbox (and junk folder).`);
-    } catch (err) {
-      setFlash(err.message, 'bad');
-    } finally {
-      setBusy(false);
-    }
-  };
   const retry = async (id) => {
     await api(`/api/admin/notifications/${id}/retry`, { method: 'POST', body: {} });
     setFlash('Queued to send again.');
@@ -393,27 +376,11 @@ function Email({ settings, save, setFlash }) {
   return (
     <>
       <section className="a-card">
-        <h2>Who emails come from</h2>
-        {how?.mode === 'off' && <div className="a-msg warn">Email isn’t switched on for this service yet, so host alerts won’t be sent. Contact your provider.</div>}
-        <div className="a-grid-fields" style={{ '--cols': 3 }}>
-          <label className="a-field">Send from <span className="hint">{how?.defaultFrom ? `If empty: ${how.defaultFrom}` : 'Your company address'}</span><input className="a-input" type="email" placeholder="reception@company.co.nz" value={e.from} onChange={(x) => set({ from: x.target.value })} /></label>
-          <label className="a-field">Sender name <span className="hint">What people see</span><input className="a-input" placeholder={`${settings.branding.companyName || 'Company'} Reception`} value={e.fromName} onChange={(x) => set({ fromName: x.target.value })} /></label>
-          <label className="a-field">Replies go to <span className="hint">Optional</span><input className="a-input" type="email" placeholder="reception@company.co.nz" value={e.replyTo} onChange={(x) => set({ replyTo: x.target.value })} /></label>
-        </div>
-        <div className="a-row"><button type="button" className="a-btn primary" onClick={saveEmail}>Save</button></div>
-        {how && how.mode !== 'off' && (
-          <div className="a-form-row" style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
-            <label className="a-field" style={{ flex: '1 1 240px' }}>Send a test email to<input className="a-input" type="email" value={testTo} onChange={(x) => setTestTo(x.target.value)} /></label>
-            <button type="button" className="a-btn" disabled={busy} onClick={test}>{busy ? 'Sending…' : 'Send test'}</button>
-          </div>
-        )}
-      </section>
-
-      <section className="a-card">
         <h2>Who gets told</h2>
+        {how?.mode === 'off' && <div className="a-msg warn">Email isn’t switched on for this service yet, so alerts won’t be sent. Contact your provider.</div>}
         <div className="a-toggle-row"><span>Email the host when their visitor signs in</span><Toggle on={n.hostOnSignIn} label="Email host" onChange={(v) => setN({ ...n, hostOnSignIn: v })} /></div>
         <div className="a-grid2">
-          <label className="a-field">Reception shared mailbox <span className="hint">Gets visitors with no host, or no host email</span>
+          <label className="a-field">Reception shared mailbox <span className="hint">Gets visitors with no host; replies go here</span>
             <input className="a-input" type="email" placeholder="reception@company.co.nz" value={n.receptionMailbox} onChange={(x) => setN({ ...n, receptionMailbox: x.target.value })} /></label>
           <label className="a-field">Health &amp; Safety contact <span className="hint">Alerted when a safety answer is flagged</span>
             <input className="a-input" type="email" value={n.flaggedTo} onChange={(x) => setN({ ...n, flaggedTo: x.target.value })} /></label>

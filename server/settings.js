@@ -183,16 +183,18 @@ export const platformEmailOn = (p) => p.method !== 'none' && !!p.host;
 
 /**
  * The email settings to send with for a business. When the platform mail server is set up, it is used
- * for everyone and the business only supplies Send from (optional), Sender name and Replies go to.
+ * for everyone: emails come from the platform address with the company's name, replies go to reception.
  * Otherwise a business that set up its own server before keeps using it.
  */
 export async function mailSettingsFor(businessId) {
-  const [{ email, branding }, platform] = await Promise.all([getSettings(businessId), getPlatformEmail()]);
+  const [{ email, branding, notify }, platform] = await Promise.all([getSettings(businessId), getPlatformEmail()]);
   if (!platformEmailOn(platform)) return email;
+  // Always the platform's own address (e.g. reception@vsi.nz), so SPF/DKIM pass and nothing lands in junk.
+  // The business shows as the sender name, and replies go to its reception mailbox.
   return {
     ...platform,
-    from: email.from || platform.from,
-    fromName: email.fromName || branding.companyName || platform.fromName,
-    replyTo: email.replyTo || '',
+    from: platform.from,
+    fromName: branding.companyName || platform.fromName,
+    replyTo: notify.receptionMailbox || '',
   };
 }

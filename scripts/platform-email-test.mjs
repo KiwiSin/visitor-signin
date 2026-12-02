@@ -49,28 +49,23 @@ ok(saved.host === 'localhost' && !('passEnc' in saved), 'saved (no secrets sent 
 await host('/api/host/email/test', { method: 'POST', body: { to: 'me@vsi.nz' } });
 ok(header(await waitMail(1), 'From').includes('visitor@vsi.nz'), 'Host test email sent through the relay');
 
-console.log('The business only sets who it is from');
+console.log('Every business sends from the platform address');
 const st = await host(`${A}/email/status`);
-ok(st.mode === 'platform' && st.defaultFrom === 'visitor@vsi.nz', 'business is told emails are sent for it');
-await host(`${A}/settings/email`, { method: 'PUT', body: { fromName: 'Acme Reception', replyTo: 'reception@acme.co.nz', from: '' } });
+ok(st.mode === 'platform' && st.defaultFrom === 'visitor@vsi.nz', 'business is told email is on');
+await host(`${A}/settings/email`, { method: 'PUT', body: { fromName: 'Ignored', replyTo: '', from: 'reception@acme.co.nz' } });
+await host(`${A}/settings/notify`, { method: 'PUT', body: { hostOnSignIn: true, receptionMailbox: 'reception@acme.co.nz', copyReception: true, flaggedTo: '' } });
 await host(`${A}/email/test`, { method: 'POST', body: { to: 'jane@acme.co.nz' } });
 const m2 = await waitMail(2);
-ok(/Acme Reception/.test(header(m2, 'From')) && header(m2, 'From').includes('visitor@vsi.nz'), `From: ${header(m2, 'From')}`);
-ok(header(m2, 'Reply-To').includes('reception@acme.co.nz'), `Reply-To: ${header(m2, 'Reply-To')}`);
-await host(`${A}/settings/email`, { method: 'PUT', body: { fromName: '', replyTo: '', from: 'reception@acme.co.nz' } });
-await host(`${A}/email/test`, { method: 'POST', body: { to: 'jane@acme.co.nz' } });
-const m3 = await waitMail(3);
-ok(header(m3, 'From').includes('reception@acme.co.nz'), 'a business can use its own Send from address');
-ok(/Acme/.test(header(m3, 'From')), 'empty sender name falls back to the company name');
-await host(`${A}/settings/email`, { method: 'PUT', body: { from: 'not-an-email' }, expect: 400 });
-ok(true, 'bad address refused');
+const company = (await host(`${A}/settings`)).branding.companyName;
+ok(header(m2, 'From').includes('visitor@vsi.nz'), `always from the platform address (a business address is ignored): ${header(m2, 'From')}`);
+ok(header(m2, 'From').includes(company), 'sender name is the company name');
+ok(header(m2, 'Reply-To').includes('reception@acme.co.nz'), `replies go to the reception mailbox: ${header(m2, 'Reply-To')}`);
 
 console.log('Only Host Admins');
 await client()('/api/host/email', { expect: 401 });
 ok(true, 'signed-out user refused');
 
 // Put things back for other tests.
-await host(`${A}/settings/email`, { method: 'PUT', body: { fromName: 'Acme Reception', replyTo: '', from: 'reception@acme.co.nz' } });
 await host('/api/host/email', { method: 'PUT', body: { method: 'none' } });
 ok((await host(`${A}/email/status`)).mode === 'own', 'turning platform email off goes back to the business’s own server');
 sink.close();

@@ -33,7 +33,7 @@ export default function Email() {
 
   return (
     <>
-      <div className="a-head"><div><h1>Email</h1><p>One mail server for every business. Businesses only choose their sender name and where replies go (Settings › Email &amp; alerts).</p></div></div>
+      <div className="a-head"><div><h1>Email</h1><p>One mail server for every business. Every alert comes from your address below, shows the business’s name as the sender, and replies go to its reception mailbox.</p></div></div>
       <section className="a-card">
         <h2>How email is sent</h2>
         <div className="a-tabs">
@@ -67,7 +67,7 @@ export default function Email() {
               </div>
             )}
             <div className="a-grid2">
-              <label className="a-field">Send from <span className="hint">Used unless a business sets its own</span><input className="a-input" type="email" placeholder="visitor@vsi.nz" value={e.from} onChange={(x) => set({ from: x.target.value })} /></label>
+              <label className="a-field">Send from <span className="hint">Every business sends from this</span><input className="a-input" type="email" placeholder="reception@vsi.nz" value={e.from} onChange={(x) => set({ from: x.target.value })} /></label>
               <label className="a-field">Default sender name <span className="hint">If no company name</span><input className="a-input" value={e.fromName} onChange={(x) => set({ fromName: x.target.value })} /></label>
             </div>
             <div className="a-toggle-row"><span>Accept the mail server’s self-signed certificate</span><Toggle on={e.allowSelfSigned} label="Allow self-signed certificate" onChange={(v) => set({ allowSelfSigned: v })} /></div>
