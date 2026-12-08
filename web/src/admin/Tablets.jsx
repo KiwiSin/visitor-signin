@@ -3,6 +3,7 @@ import { api, fmtDateTime } from '../api.js';
 import { Modal, useFlash } from './AdminApp.jsx';
 
 export default function Tablets() {
+  const [device, setDevice] = useState('ipad');
   const [rows, setRows] = useState(null);
   const [types, setTypes] = useState([]);
   const [adding, setAdding] = useState(null);
@@ -63,7 +64,7 @@ export default function Tablets() {
   return (
     <>
       <div className="a-head">
-        <div><h1>Tablets</h1><p>The reception iPads visitors sign in on.</p></div>
+        <div><h1>Tablets</h1><p>The reception tablets visitors sign in on.</p></div>
         <div className="a-actions"><button type="button" className="a-btn primary" onClick={() => setAdding({ name: '', defaultType: '' })}>+ Add tablet</button></div>
       </div>
       {flash}
@@ -91,18 +92,32 @@ export default function Tablets() {
               ))}
             </tbody>
           </table>
-          {rows && !rows.length && <div className="a-empty">No tablets yet. Add one for each iPad at reception.</div>}
+          {rows && !rows.length && <div className="a-empty">No tablets yet. Add one for each iPad or tablet at reception.</div>}
         </div>
       </section>
       <section className="a-card">
-        <h2>Setting up an iPad</h2>
-        <ol className="steps-list">
-          <li>On the iPad, open Safari and go to <strong>{url}</strong></li>
-          <li>Tap <strong>Share › Add to Home Screen</strong>, then open the new “Sign In” icon. It runs full screen with no Safari bars.</li>
-          <li>Here, click <strong>Add tablet</strong> and type the 6-digit code it shows into the iPad.</li>
-          <li>Lock it to the app: <strong>Settings › Accessibility › Guided Access</strong> on, then open the app and triple-click the top (or side) button to start Guided Access.</li>
-          <li>Set <strong>Settings › Display &amp; Brightness › Auto-Lock</strong> to Never and keep it on power.</li>
-        </ol>
+        <h2>Setting up a tablet</h2>
+        <div className="a-tabs" role="tablist" aria-label="Tablet type">
+          <button type="button" role="tab" aria-selected={device === 'ipad'} className={device === 'ipad' ? 'on' : ''} onClick={() => setDevice('ipad')}>iPad</button>
+          <button type="button" role="tab" aria-selected={device === 'android'} className={device === 'android' ? 'on' : ''} onClick={() => setDevice('android')}>Android tablet</button>
+        </div>
+        {device === 'ipad' ? (
+          <ol className="steps-list">
+            <li>On the iPad, open Safari and go to <strong>{url}</strong></li>
+            <li>Tap <strong>Share › Add to Home Screen</strong>, then open the new “Sign In” icon. It runs full screen with no Safari bars.</li>
+            <li>Here, click <strong>Add tablet</strong> and type the 6-digit code it shows into the iPad.</li>
+            <li>Lock it to the app: <strong>Settings › Accessibility › Guided Access</strong> on, then open the app and triple-click the top (or side) button to start Guided Access.</li>
+            <li>Set <strong>Settings › Display &amp; Brightness › Auto-Lock</strong> to Never and keep it on power.</li>
+          </ol>
+        ) : (
+          <ol className="steps-list">
+            <li>On the tablet, open Chrome and go to <strong>{url}</strong></li>
+            <li>Tap the <strong>⋮</strong> menu › <strong>Add to Home screen</strong> (or <strong>Install app</strong>), then open the new “Sign In” icon. It runs full screen with no browser bars.</li>
+            <li>Here, click <strong>Add tablet</strong> and type the 6-digit code it shows into the tablet.</li>
+            <li>Lock it to the app: turn on <strong>Settings › Security › App pinning</strong> (called <strong>Screen pinning</strong> or <strong>Pin windows</strong> on some tablets). Open the app, open Recent apps, tap the app’s icon at the top and choose <strong>Pin</strong>.</li>
+            <li>Set <strong>Settings › Display › Screen timeout</strong> to the longest option and keep it on power. To stop it sleeping at all, turn on <strong>Stay awake</strong> in Developer options.</li>
+          </ol>
+        )}
       </section>
 
       {adding && (
