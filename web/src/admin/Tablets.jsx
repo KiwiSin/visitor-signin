@@ -103,7 +103,6 @@ export default function Tablets() {
           <li>Lock it to the app: <strong>Settings › Accessibility › Guided Access</strong> on, then open the app and triple-click the top (or side) button to start Guided Access.</li>
           <li>Set <strong>Settings › Display &amp; Brightness › Auto-Lock</strong> to Never and keep it on power.</li>
         </ol>
-        <p className="sub">The iPad only keeps working offline when the app is opened over HTTPS (for example https://visitors.yourcompany.co.nz).</p>
       </section>
 
       {adding && (
